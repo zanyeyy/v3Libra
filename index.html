@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Library System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1B2359; --navy-d:#12173F; --navy-m:#232A63; --navy-l:#3B4380;
+  --gold:#D9A62E; --gold-l:#E5B95A; --cream:#FBF3DC; --cream-t:#8A6A12;
+  --ink2:#5A6085; --muted:#8B8FB0; --muted2:#6B7094; --line:#D8DAE8; --line2:#E1E3F0;
+  --bg:#F5F6FB; --tint:#ECEDF3; --soft:#C9CCE6; --pale:#AEB4E0;
+  --green:#2E9E5B; --green-bg:#E4F4EA; --red:#D64545; --red-bg:#FBE4E4;
+  --serif:Cambria,Caladea,"Noto Serif",Georgia,serif;
+  --sans:Calibri,Carlito,Lato,"Segoe UI",system-ui,sans-serif;
+  --s:42px; --sg:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--navy);font-family:var(--sans);font-size:15px;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
+input,select{font-family:inherit;color:var(--navy)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);margin:0}
+.lab{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
+
+/* buttons / pills */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 22px;border-radius:999px;font-weight:700;font-size:14px;transition:transform .08s,filter .15s,background .15s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.gold{background:var(--gold);color:var(--navy)}.btn.gold:hover{filter:brightness(1.06)}
+.btn.navy{background:var(--navy);color:#fff}.btn.navy:hover{background:var(--navy-l)}
+.btn.out{border:1.5px solid var(--line);color:var(--navy);background:#fff}.btn.out:hover{border-color:var(--navy)}
+.btn.sm{height:32px;padding:0 14px;font-size:12.5px}
+.btn.danger{border:1.5px solid var(--red-bg);color:var(--red);background:#fff}.btn.danger:hover{background:var(--red-bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-size:12px;font-weight:700;padding:4px 12px;white-space:nowrap}
+.pill.g{background:var(--green-bg);color:var(--green)}
+.pill.r{background:var(--red-bg);color:var(--red)}
+.pill.c{background:var(--cream);color:var(--cream-t)}
+.pill.n{background:var(--tint);color:var(--navy)}
+.card{background:#fff;border:1px solid var(--line2);border-radius:16px;padding:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== login ===== */
+.login{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;background:var(--navy)}
+.lbrand{padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:var(--navy-d);position:relative;overflow:hidden}
+.lbrand .logo{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-weight:700;font-size:20px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--gold);display:grid;place-items:center;flex:none}
+.mark svg{width:22px;height:22px;stroke:var(--navy);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lbrand h1{font-size:46px;line-height:1.1;margin:0 0 18px;font-weight:700}
+.lbrand h1 em{font-style:normal;color:var(--gold)}
+.lbrand p{color:var(--soft);font-size:16px;max-width:420px;line-height:1.55;margin:0}
+.plus{position:absolute;right:64px;top:150px;width:250px;height:250px;pointer-events:none}
+.lform{background:#fff;display:grid;place-items:center;padding:40px 28px}
+.lbox{width:100%;max-width:380px}
+.lbox h2{font-size:30px;margin-bottom:6px}
+.lbox .sub{color:var(--muted2);margin:0 0 26px;font-size:14.5px}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+.fld input,.fld select{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-size:15px}
+.fld textarea{width:100%;min-height:96px;resize:vertical;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:12px 14px;font:15px var(--sans);line-height:1.45}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--gold);background:#fff}
+.passwrap{position:relative}
+.passwrap input{padding-right:52px}
+.pass-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted2)}
+.pass-toggle:hover{background:var(--tint);color:var(--navy)}
+.pass-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.err{color:var(--red);font-size:13px;font-weight:700;min-height:20px;margin:0 0 6px}
+.lbox .btn{width:100%;height:48px;font-size:15px}
+.auth-tabs{display:flex;gap:4px;padding:4px;margin:0 0 22px;border:1px solid var(--line2);border-radius:12px;background:#fff}
+.auth-tabs button{flex:1;min-height:36px;border-radius:8px;color:var(--muted2);font-weight:700;font-size:13px}
+.auth-tabs button.on{background:var(--navy);color:#fff}
+.authswitch{margin:18px 0 0;text-align:center;color:var(--muted2);font-size:13.5px}
+.authswitch button{color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.authswitch button:hover{color:var(--cream-t)}
+.fld small{display:block;color:var(--muted2);font-size:12px;margin-top:5px}
+.fld .field-error{color:var(--red);font-weight:700}
+
+/* ===== shell ===== */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--navy);color:#fff;padding:22px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side .logo{display:flex;align-items:center;gap:11px;font-family:var(--serif);font-weight:700;font-size:17px;padding:2px 8px 22px}
+.nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav .lab{color:var(--navy-l);margin:14px 10px 6px}
+.nav a{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:10px;font-weight:700;font-size:14px;color:var(--pale);text-align:left;text-decoration:none;transition:background .12s,color .12s}
+.nav a svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav a:hover{background:var(--navy-m);color:#fff}
+.nav a.on{background:var(--gold);color:var(--navy)}
+.who{border-top:1px solid var(--navy-m);padding:16px 8px 0;display:flex;align-items:center;gap:12px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--navy-m);border:1.5px solid var(--gold);display:grid;place-items:center;font-family:var(--serif);font-weight:700;color:var(--gold);flex:none}
+.who div{flex:1;min-width:0;line-height:1.25}
+.who b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--pale);font-size:12px}
+.who button{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--pale)}
+.who button:hover{background:var(--navy-m);color:#fff}
+.who svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.main{padding:34px 40px 60px;min-width:0;max-width:1120px;width:100%}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.ph h1{font-size:32px}
+.ph p{margin:4px 0 0;color:var(--muted2);font-size:14.5px}
+
+/* ===== books ===== */
+.catalog-count{margin:0 0 10px;color:var(--muted2);font-size:13px}.catalog-count b{color:var(--navy);font-size:15px}
+.sortbox{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted2);white-space:nowrap}.sortbox select{height:38px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:0 30px 0 10px;font-size:13px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.search{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line2);border-radius:12px;padding:0 14px;height:44px}
+.search input{flex:1;border:0;background:none;font-size:14.5px;height:100%}
+.search input:focus{outline:none}
+.search:focus-within{border-color:var(--gold)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:34px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted2);background:#fff}
+.chip:hover{border-color:var(--navy)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.filter-label{flex:0 0 100%;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin:4px 0 -3px}
+.genre-tags{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 7px}
+.genre-tag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--bg);color:var(--ink2);font-size:11px;font-weight:700;line-height:1.3}
+.genre-select{display:flex;flex-wrap:wrap;gap:7px;max-height:140px;overflow:auto;padding:8px;border:1.5px solid var(--line2);border-radius:10px;background:#fff}
+.genre-choice{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12px;color:var(--ink2);cursor:pointer}
+.genre-choice input{accent-color:var(--navy)}
+.genre-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.genre-row .genre-tags{margin:0}
+.genre-actions{display:flex;gap:6px;flex-wrap:wrap}
+.genre-empty{color:var(--muted2);font-size:13px;padding:10px 0}
+.cp{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700}
+.cp.g{background:var(--green-bg);color:var(--green)}.cp.r{background:var(--red-bg);color:var(--red)}
+button.cp:hover{filter:brightness(.96)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.bk{display:flex;gap:16px;padding:16px;align-items:stretch}
+.cover{position:relative;overflow:hidden;width:62px;height:88px;border-radius:6px 10px 10px 6px;background:var(--navy);color:var(--gold);font-family:var(--serif);font-weight:700;font-size:26px;display:grid;place-items:center;flex:none;box-shadow:inset 5px 0 0 rgba(255,255,255,.12)}
+.bk .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.bk-title-line{display:flex;align-items:flex-start;gap:8px}.book-number{flex:none;border-radius:6px;background:var(--tint);color:var(--ink2);padding:3px 6px;font-size:10px;font-weight:800;line-height:1.3}
+.bk .t b{font-family:var(--serif);font-size:16.5px;line-height:1.25}
+.bk .t small{color:var(--muted2);font-size:12.5px;margin:2px 0 8px}
+.bk .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--muted);padding:44px 0;font-size:14.5px;grid-column:1/-1}
+
+/* ===== seats ===== */
+.sgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;margin-bottom:20px;align-items:start}
+.calh{display:flex;justify-content:space-between;align-items:center;font-family:var(--serif);font-weight:700;font-size:17px;margin-bottom:12px}
+.calh button{font-size:20px;width:32px;height:32px;border-radius:50%;line-height:1;padding-bottom:2px;font-family:var(--sans)}
+.calh button:hover:not([disabled]){background:var(--bg)}
+.calh button[disabled]{opacity:.25;cursor:default}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:3px;text-align:center}
+.cg .dw{font-size:11px;font-weight:700;color:var(--muted2);padding-bottom:6px}
+.cg .d{height:38px;width:38px;position:relative;font-size:13.5px;display:grid;place-items:center;border-radius:50%;margin:0 auto;color:var(--navy)}
+.cg button.d:hover:not(.sel){background:var(--bg)}
+.cg .d.sel{background:var(--navy);color:#fff;font-weight:700}
+.cg .d.off{color:#B9BCD3}
+.cg .d.today:not(.sel){box-shadow:inset 0 0 0 1.5px var(--gold)}
+.cg .bz{position:absolute;bottom:3px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.legend{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted2);margin-top:12px}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--gold);display:block}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.slot{height:50px;border-radius:10px;border:1.5px solid var(--line);font-size:13px;font-weight:700;background:#fff;line-height:1.15}
+.slot small{display:block;font-size:10.5px;font-weight:700;color:var(--cream-t)}
+.slot:hover:not([disabled]):not(.on){border-color:var(--navy)}
+.slot.pk{background:var(--cream);border-color:#E9D9A8}
+.slot.on{background:var(--navy);border-color:var(--navy);color:#fff}.slot.on small{color:var(--gold-l)}
+.slot[disabled]{opacity:.4;cursor:not-allowed}
+.note{background:var(--cream);color:var(--cream-t);border-radius:10px;padding:11px 14px;font-size:13px;line-height:1.45;margin-bottom:12px}
+.note.n{background:var(--bg);color:var(--ink2)}
+.swrow{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13.5px;margin:2px 0 14px}
+.sw{position:relative;width:42px;height:24px;border-radius:999px;background:var(--line);flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--gold)}.sw.on::after{left:21px}
+.sumbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:16px;margin-top:4px}
+.sumbar .pick{font-size:14px;color:var(--ink2)}.sumbar .pick b{color:var(--navy)}
+.floorh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.floor{background:var(--bg);border-radius:14px;padding:22px 18px 18px;position:relative}
+.ent{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+.tables{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-evenly;row-gap:26px;column-gap:16px}
+.tbl{display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));gap:var(--sg)}
+.tbl .tt{grid-area:2/2;border-radius:11px;background:#fff;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:17px;color:var(--ink2);box-shadow:inset 0 -3px 0 rgba(27,35,89,.07)}
+.seat{width:var(--s);height:var(--s);border-radius:10px;border:2px solid var(--gold);background:#fff;font-size:10.5px;font-weight:700;color:var(--muted);display:grid;place-items:center;transition:transform .08s,background .12s}
+.seat:hover:not([disabled]):not(.sel){background:var(--cream);transform:scale(1.07)}
+.seat.pwd{font-size:18px;color:var(--navy);background:var(--cream)}
+.seat.sel{background:var(--navy);border-color:var(--navy);color:#fff;font-size:16px}
+.seat.occ{background:#D9DBE8;border-color:#D9DBE8;cursor:not-allowed;color:transparent}
+.seat.dim{opacity:.3;cursor:not-allowed}
+.seat[data-p="1"]{grid-area:1/2}.seat[data-p="2"]{grid-area:2/3}.seat[data-p="3"]{grid-area:3/2}.seat[data-p="4"]{grid-area:2/1}
+.seat.mine{background:var(--green-bg);border-color:var(--green);color:var(--green);cursor:default;font-size:11px}
+.legend2{margin-top:16px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.legend2 .lab{margin-bottom:12px}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 22px}
+.lg div{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--ink2);line-height:1.3}
+.lg div b{display:block;color:var(--navy);font-size:13px}
+.lg .sw2{width:30px;height:30px;border-radius:8px;border:2px solid var(--gold);background:#fff;display:grid;place-items:center;flex:none;font-size:10px;font-weight:700;color:var(--muted)}
+.lg .sw2.pwd{background:var(--cream);color:var(--navy);font-size:15px}
+.lg .sw2.sel{background:var(--navy);border-color:var(--navy);color:#fff;font-size:13px}
+.lg .sw2.occ{background:#D9DBE8;border-color:#D9DBE8}
+.lg .sw2.mine{background:var(--green-bg);border-color:var(--green);color:var(--green);font-size:10px}
+.lg .sw2.dim{opacity:.3}
+.lg .sw2.tb{border:1.5px solid var(--line);font-family:var(--serif);font-size:14px;color:var(--ink2);box-shadow:inset 0 -3px 0 rgba(27,35,89,.07)}
+.lg .sw2.en{border:0;background:var(--bg);font-size:15px;color:var(--muted)}
+
+/* ===== lists / tables ===== */
+.sec{margin-bottom:30px}
+.sec>h2{font-size:20px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.sec>h2 .pill{font-family:var(--sans)}
+.item{display:flex;align-items:center;gap:16px;padding:14px 18px;margin-bottom:10px;flex-wrap:wrap}
+.item .ic{width:46px;height:46px;border-radius:12px;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:16px;flex:none}
+.item .t{flex:1;min-width:180px}
+.item .t b{display:block;font-size:15px}
+.item .t small{color:var(--muted2);font-size:12.5px}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tw{overflow-x:auto;border:1px solid var(--line2);border-radius:14px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;padding:12px 16px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid var(--bg);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td .acts{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:inline-flex;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:4px;margin-bottom:16px}
+.tabs button{height:34px;padding:0 18px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted2)}
+.tabs button.on{background:var(--navy);color:#fff}
+
+/* ===== admin ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.kpi{padding:18px 20px}
+.kpi b{display:block;font-family:var(--serif);font-size:32px}
+.kpi span{font-size:13px;color:var(--ink2)}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.two>*{min-width:0}
+.chartbox{position:relative;height:270px;margin:6px 0 0 34px;border-bottom:1px solid var(--line)}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--line2)}
+.gl span{position:absolute;left:-34px;top:-8px;font-size:10.5px;color:var(--muted2);width:26px;text-align:right}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:8px;padding:0 4px}
+.bw{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}
+.bb{width:100%;background:var(--navy);border-radius:3px 3px 0 0;transition:filter .12s}
+.bb.pk{background:var(--gold)}
+.bw:hover .bb{filter:brightness(1.25)}
+.bw .v{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;opacity:0;transition:opacity .1s;pointer-events:none;background:var(--navy);color:#fff;border-radius:4px;padding:1px 6px}
+.bw:hover .v{opacity:1}
+.xl{display:flex;gap:8px;padding:6px 4px 0 38px;font-size:10.5px;color:var(--muted2)}
+.xl span{flex:1;text-align:center}
+.lr{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px solid var(--bg)}
+.lr:last-child{border-bottom:0}.lr span:last-child{color:var(--muted2)}
+.cbar{width:90px;height:7px;background:var(--tint);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+.cbar i{display:block;height:100%;border-radius:99px}
+.addf{display:grid;grid-template-columns:2fr 1.5fr 1fr 90px auto;gap:12px;align-items:end}
+.addf .fld{margin:0}
+
+/* ===== credit ===== */
+.crd{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.ring{position:relative;width:min(100%,240px);margin:0 auto}
+.ring svg{display:block;width:100%;height:auto}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringc b{font-family:var(--serif);font-size:54px;line-height:1}
+.ringc small{font-weight:700;font-size:12.5px;letter-spacing:.06em;margin-top:10px}
+.meter{margin:26px auto 0;max-width:340px}
+.mbar{position:relative;display:flex;height:12px}
+.mbar i{display:block;height:100%}
+.mbar .a{background:var(--red);flex:70;border-radius:99px 0 0 99px;margin-right:2px}
+.mbar .b{background:var(--green);flex:30;border-radius:0 99px 99px 0}
+.knob{position:absolute;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--navy);margin-left:-12px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.mlab{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-top:10px}
+.rule{display:flex;align-items:center;gap:16px;margin-bottom:9px;font-size:14px}
+.rule .pill{border-radius:8px;width:60px;height:30px;padding:0}
+.unl{margin-top:16px;background:var(--bg);border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.7}
+.hist{font-size:13.5px}
+.hist div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bg)}
+.hist div:last-child{border-bottom:0}
+.hist b.p{color:var(--green)}.hist b.m{color:var(--red)}
+
+/* ===== modal / toast ===== */
+.ov{position:fixed;inset:0;background:rgba(10,13,40,.6);display:grid;place-items:center;z-index:50;padding:16px;overflow-y:auto}
+.dlg{background:#fff;border-radius:18px;padding:26px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg h3{font-size:22px;margin-bottom:4px}
+.dlg>p{margin:0 0 16px;color:var(--muted2);font-size:13.5px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.opt{position:relative;text-align:left;border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff;font-size:12.5px;color:var(--ink2);line-height:1.5}
+.opt b{display:block;font-family:var(--serif);font-size:17px;color:var(--navy);margin-bottom:4px}
+.opt.sel{border-color:var(--gold);background:var(--cream)}
+.opt.sel::after{content:"✓";position:absolute;right:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px}
+.opt.lock{background:var(--tint);cursor:not-allowed;opacity:.7}
+.dlg .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.sum{background:var(--bg);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.sum div{display:grid;grid-template-columns:110px 1fr;font-size:13.5px;padding:5px 0}
+.sum div span:first-child{color:var(--muted);font-weight:700}
+.okc{width:64px;height:64px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;font-size:30px;font-weight:700;margin:0 auto 12px}
+.dlg.c{text-align:center}.dlg.c .sum{text-align:left}
+.adj{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:16px}
+.adj input{width:84px;height:46px;border-radius:10px;border:1.5px solid var(--line);text-align:center;font-family:var(--serif);font-size:22px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--navy);color:#fff;font-weight:700;font-size:13.5px;padding:12px 22px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;border:1.5px solid var(--gold)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+
+/* custom time */
+.customrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+.hint{font-size:12.5px;color:var(--muted2)}
+.cfields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.cfields .fld{margin:0}
+.durs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;font-size:12.5px;color:var(--muted2)}
+.durs .chip{height:30px;padding:0 14px}
+.note.bad{background:var(--red-bg);color:var(--red)}
+.hint2{font-size:11.5px;color:var(--muted);margin:-4px 0 12px}
+
+/* covers, book details */
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cover.has span{display:none}
+.cover.lg{width:150px;height:215px;font-size:56px;border-radius:8px 14px 14px 8px}
+.cover.xs{width:34px;height:48px;font-size:16px;border-radius:4px 6px 6px 4px;box-shadow:none}
+.bk{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.bk:hover{border-color:var(--gold);box-shadow:0 6px 18px rgba(27,35,89,.08)}
+.ttl{font-family:var(--serif);font-weight:700;font-size:16.5px;line-height:1.25;text-align:left;color:var(--navy)}
+.ttl:hover{text-decoration:underline}
+.dlg.wide{max-width:780px}
+.bdet{display:flex;gap:24px;margin-bottom:18px}
+.bdet .bt{flex:1;min-width:0}
+.bdet h3{font-size:25px;line-height:1.2}
+.bdet .by{margin:4px 0 12px;color:var(--muted2);font-size:14.5px}
+.bdet .pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bdet .desc{margin:0;font-size:14.5px;line-height:1.65;color:var(--ink2)}
+.mstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.mstats div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.mstats b{display:block;font-family:var(--serif);font-size:22px}
+.mstats span{font-size:11.5px;color:var(--ink2)}
+.demo2{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:16px}
+.demo2>*{min-width:0}
+.dbar{display:grid;grid-template-columns:96px 1fr 38px;gap:10px;align-items:center;font-size:12.5px;margin-bottom:8px}
+.dbar span{color:var(--ink2);white-space:nowrap}
+.dbar b{text-align:right;font-size:12.5px}
+.dtrack{height:9px;background:var(--tint);border-radius:99px;overflow:hidden}
+.dtrack i{display:block;height:100%;background:var(--navy);border-radius:99px}
+.dbar.top .dtrack i{background:var(--gold)}
+.split{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:2px 0 8px}
+.split i{display:block;height:100%}
+.splitl{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:6px;gap:10px;flex-wrap:wrap}
+.fine{font-size:11.5px;color:var(--muted);margin:10px 0 16px}
+.tcell{display:flex;align-items:center;gap:12px}
+.tcell .ttl{font-size:14px;font-family:var(--sans)}
+code{background:var(--bg);border-radius:6px;padding:2px 7px;font-size:12.5px;color:var(--navy)}
+.coverhint{display:flex;gap:12px;align-items:flex-start;margin-bottom:20px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+@media (max-width:700px){
+  .bdet{flex-direction:column;align-items:center;text-align:center}.bdet .pills{justify-content:center}
+  .mstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .demo2{grid-template-columns:minmax(0,1fr);gap:18px}
+  .cfields{grid-template-columns:1fr 1fr}
+}
+
+/* ===== responsive ===== */
+@media (max-width:1000px){
+  .sgrid,.two,.crd{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .addf{grid-template-columns:1fr 1fr}.addf .btn{grid-column:1/-1}
+}
+@media (max-width:860px){
+  .login{grid-template-columns:1fr}
+  .lbrand{padding:28px 24px;min-height:0}.lbrand h1{font-size:30px}.lbrand p{display:none}.plus{display:none}
+  .lbrand>div:nth-child(2){margin-top:20px}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px;gap:10px}
+  .side .logo{padding:0}
+  .nav{order:3;flex:1 1 100%;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .nav .lab{display:none}.nav a{flex:none;height:38px;padding:0 14px}
+  .who{border:0;padding:0;margin-left:auto}.who div{display:none}
+  .main{padding:22px 16px 48px}.ph h1{font-size:27px}
+}
+@media (max-width:560px){
+  :root{--s:30px;--sg:4px}
+  .tbl .tt{font-size:14px}
+  .seat{font-size:9px;border-radius:8px}.seat.pwd{font-size:14px}.seat.sel{font-size:13px}
+  .floor{padding:16px 8px 12px}.tables{column-gap:4px}
+  .opts{grid-template-columns:1fr}
+  .bgrid{grid-template-columns:minmax(0,1fr)}
+  .kpi b{font-size:26px}
+  .addf{grid-template-columns:1fr}
+  .dlg{padding:20px}.dlg .btns{grid-template-columns:1fr}
+  .card{padding:16px}
+  .sum div{grid-template-columns:96px 1fr}
+}
+@media (max-width:380px){:root{--s:26px;--sg:3px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.auth-terms,.terms-check,.otp-stage p{font-size:13px;margin-bottom:10px}
+.auth-terms summary{cursor:pointer;font-weight:700}
+.auth-terms p{margin:6px 0}
+.terms-check{display:flex;align-items:flex-start;gap:8px}
+.terms-check input{flex:none;margin-top:3px;accent-color:var(--navy)}
+.otp-stage output{font-weight:700;letter-spacing:.12em}
+.otp-stage[hidden]{display:none}
+.tutorial{border:0;margin:auto;width:min(460px,calc(100% - 32px))}
+.tutorial::backdrop{background:rgba(10,13,40,.6)}
+.tutorial .btns{display:flex;flex-wrap:wrap}
+.side .tour-link{color:var(--gold);padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut, deleteUser, sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, setDoc, query, where,
+  onSnapshot, runTransaction, getDocs
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { filterBooks, genreSlug, genresForBook, normalizeGenreName } from "./genre-utils.js";
+
+const firebaseConfig = {
+  "apiKey": "AIzaSyBDuXN2Rx1UekPgTZpCZHLoWnV5CjoHwMI",
+  "authDomain": "v2libra-65072.firebaseapp.com",
+  "projectId": "v2libra-65072",
+  "storageBucket": "v2libra-65072.firebasestorage.app",
+  "messagingSenderId": "31040726691",
+  "appId": "1:31040726691:web:f58dde5435645d884d0116",
+  "measurementId": "G-FZT5H7W5EG"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+
+/* ================= storage (memory fallback if localStorage is blocked) ================= */
+const mem = {};
+const store = {
+  get(k, d){ if (k in mem) return mem[k]; try { const v = localStorage.getItem('slb2_'+k); if (v) { mem[k] = JSON.parse(v); return mem[k]; } } catch(e){} return d; },
+  set(k, v){ mem[k] = v; try { localStorage.setItem('slb2_'+k, JSON.stringify(v)); } catch(e){} }
+};
+
+/* ================= constants ================= */
+const usernameEmail = username => `${username}@libratech-b27e.firebaseapp.com`;
+const newSeatLockKey = () => crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(18))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+const SLOTS = [
+  {id:0, label:'9:00 – 11:00 AM',    h:9,  peak:false},
+  {id:1, label:'11:00 AM – 1:00 PM', h:11, peak:true},
+  {id:2, label:'1:00 – 3:00 PM',     h:13, peak:false},
+  {id:3, label:'3:00 – 5:00 PM',     h:15, peak:true},
+  {id:4, label:'5:00 – 7:00 PM',     h:17, peak:false}
+];
+const TABLES = ['A','B','C','D','E','F'];   // 6 tables x 4 seats
+const SEAT_POS = [1,2,3,4];                 // 1 top, 2 right, 3 bottom, 4 left -> plus shape
+const PWD_SEATS = ['A1','A2'];
+const ZONE = 'Quiet Zone, 2nd Floor';
+const PEAK = [['8a',35],['9a',62],['10a',88],['11a',120],['12p',150],['1p',135],['2p',110],['3p',142],['4p',168],['5p',120],['6p',75],['7p',40]];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const RULES = [['+5','g','Return a book on time'],['+3','g','Attend your seat booking'],['−10','r','Return a book late'],['−15','r','No-show on a seat booking'],['−25','r','Damaged or lost book']];
+
+const IC = {
+  books:'<path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/>',
+  genre:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  seat:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  star:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6 6 0 0 0-4-5.6"/>',
+  clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 12h6M9 16h4"/>',
+  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>'
+};
+const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const todayKey = () => dkey(new Date());
+const keyPlus = n => dkey(addDays(new Date(), n));
+function hash(str){ let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,16777619); } return ((h>>>0) % 10000) / 10000; }
+function fmtDate(k){
+  if (k === todayKey()) return 'Today';
+  if (k === keyPlus(1)) return 'Tomorrow';
+  if (k === keyPlus(-1)) return 'Yesterday';
+  const d = parseKey(k); return `${DOW[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()}`;
+}
+const trusted = c => c >= 70;
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2800); }
+
+/* ================= data (seeded once) ================= */
+function seed(){
+  const books = [
+    {id:"art-of-war", n:1, title:"The Art of War", author:"Sun Tzu", genre:"Non-fiction", year:"Ancient text", shelf:"N-01", copies:2, out:0, loans:0,
+      desc:"An ancient military treatise whose first chapter, “Laying Plans” (Initial Estimations), explains how to assess the conditions of conflict. Sun Tzu identifies five key factors: the Way, Heaven, Earth, the Commander, and Method and Discipline. It also introduces the principle that warfare relies on deception.",
+      stats:genStats("art-of-war")},
+    {id:"pride", n:2, title:"Pride and Prejudice", author:"Jane Austen", genre:"Fiction", year:"1813", shelf:"F-02", copies:2, out:0, loans:0,
+      desc:"A witty romance about Elizabeth Bennet and the proud Mr. Darcy, exploring class, manners, and first impressions in Regency England.",
+      stats:genStats("pride")},
+    {id:"great-gatsby", n:3, title:"The Great Gatsby", author:"F. Scott Fitzgerald", genre:"Fiction", year:"1925", shelf:"F-03", copies:2, out:0, loans:0,
+      desc:"Set in the Roaring Twenties, this novel follows the mysterious millionaire Jay Gatsby and his pursuit of Daisy Buchanan. It critiques the American Dream, wealth, and social class.",
+      stats:genStats("great-gatsby")},
+    {id:"the-prince", n:4, title:"The Prince", author:"Niccolò Machiavelli", genre:"Non-fiction", year:"1532", shelf:"N-04", copies:2, out:0, loans:0,
+      desc:"A pragmatic guide to political power that argues rulers sometimes prioritize political effectiveness and stability over conventional morality.",
+      stats:genStats("the-prince")},
+    {id:"great-expectations", n:5, title:"Great Expectations", author:"Charles Dickens", genre:"Fiction", year:"1861", shelf:"F-05", copies:2, out:0, loans:0,
+      desc:"The coming-of-age story of Pip, an orphan who receives an anonymous fortune and is introduced to life as a gentleman in London. He learns difficult lessons about class, wealth, and loyalty.",
+      stats:genStats("great-expectations")},
+    {id:"invisible-man", n:6, title:"The Invisible Man", author:"H. G. Wells", genre:"Fiction", year:"1897", shelf:"F-06", copies:2, out:0, loans:0,
+      desc:"A science-fiction classic about an arrogant scientist who discovers a formula for invisibility and gradually descends into madness, terrorizing the English countryside.",
+      stats:genStats("invisible-man")},
+    {id:"old-man-sea", n:7, title:"The Old Man and the Sea", author:"Ernest Hemingway", genre:"Fiction", year:"1952", shelf:"F-07", copies:2, out:0, loans:0,
+      desc:"A short, powerful story about an aging Cuban fisherman who battles a giant marlin in the Gulf Stream, testing human endurance and dignity.",
+      stats:genStats("old-man-sea")},
+    {id:"fahrenheit-451", n:8, title:"Fahrenheit 451", author:"Ray Bradbury", genre:"Fiction", year:"1953", shelf:"F-08", copies:2, out:0, loans:0,
+      desc:"A future society outlaws and burns books. The story warns about censorship, conformity, and the loss of critical thinking.",
+      stats:genStats("fahrenheit-451")},
+    {id:"the-hobbit", n:9, title:"The Hobbit", author:"J. R. R. Tolkien", genre:"Fantasy", year:"1937", shelf:"F-09", copies:2, out:0, loans:0,
+      desc:"Bilbo Baggins, a comfortable and quiet hobbit, is swept into a dangerous quest to reclaim stolen treasure from a dragon.",
+      stats:genStats("the-hobbit")},
+    {id:"1984", n:10, title:"1984", author:"George Orwell", genre:"Fiction", year:"1949", shelf:"F-10", copies:2, out:0, loans:0,
+      desc:"A dystopian novel about a society controlled by a powerful government that monitors people's actions and limits their freedom. It explores surveillance, manipulation, and the importance of truth.",
+      stats:genStats("1984")},
+    {id:"to-kill-mockingbird", n:11, title:"To Kill a Mockingbird", author:"Harper Lee", genre:"Fiction", year:"1960", shelf:"F-11", copies:2, out:0, loans:0,
+      desc:"Scout Finch witnesses racism and injustice in her community. The novel highlights equality, kindness, and standing up for what is right.",
+      stats:genStats("to-kill-mockingbird")},
+    {id:"frankenstein", n:12, title:"Frankenstein", author:"Mary Shelley", genre:"Fiction", year:"1818", shelf:"F-12", copies:2, out:0, loans:0,
+      desc:"A Gothic novel about Victor Frankenstein, a scientist who creates a living creature. It explores ambition, responsibility, and the consequences of scientific discovery.",
+      stats:genStats("frankenstein")},
+    {id:"jane-eyre", n:13, title:"Jane Eyre", author:"Charlotte Brontë", genre:"Fiction", year:"1847", shelf:"F-13", copies:2, out:0, loans:0,
+      desc:"Jane Eyre, an orphan, grows into an independent woman while facing hardship, love, and personal struggles. The novel explores independence, morality, and self-respect.",
+      stats:genStats("jane-eyre")},
+    {id:"little-prince", n:14, title:"The Little Prince", author:"Antoine de Saint-Exupéry", genre:"Fiction", year:"1943", shelf:"F-14", copies:2, out:0, loans:0,
+      desc:"A young prince travels between planets and meets unusual characters. Through his adventures, the story explores friendship, love, and understanding life.",
+      stats:genStats("little-prince")},
+    {id:"animal-farm", n:15, title:"Animal Farm", author:"George Orwell", genre:"Fiction", year:"1945", shelf:"F-15", copies:2, out:0, loans:0,
+      desc:"A political allegory about farm animals who rebel against their human owner to create an equal society, only for their new leaders to become corrupt. It shows how power can lead to inequality and oppression.",
+      stats:genStats("animal-farm")},
+    {id:"alice-wonderland", n:16, title:"Alice's Adventures in Wonderland", author:"Lewis Carroll", genre:"Fantasy", year:"1865", shelf:"F-16", copies:2, out:0, loans:0,
+      desc:"Alice falls into a strange world filled with unusual creatures and magical adventures. The story celebrates imagination, curiosity, and the wonders of childhood.",
+      stats:genStats("alice-wonderland")},
+    {id:"little-women", n:17, title:"Little Women", author:"Louisa May Alcott", genre:"Fiction", year:"1868", shelf:"F-17", copies:2, out:0, loans:0,
+      desc:"Four sisters grow up, face personal challenges, and discover their dreams. The novel highlights family, love, and personal growth.",
+      stats:genStats("little-women")},
+    {id:"treasure-island", n:18, title:"Treasure Island", author:"Robert Louis Stevenson", genre:"Adventure", year:"1883", shelf:"F-18", copies:2, out:0, loans:0,
+      desc:"Jim Hawkins discovers a treasure map that leads him into an adventure involving pirates and hidden treasure. The story focuses on courage, loyalty, and adventure.",
+      stats:genStats("treasure-island")},
+    {id:"dracula", n:19, title:"Dracula", author:"Bram Stoker", genre:"Fiction", year:"1897", shelf:"F-19", copies:2, out:0, loans:0,
+      desc:"A Gothic novel about Count Dracula, a mysterious figure who brings fear to those around him. It explores good versus evil, bravery, and the supernatural.",
+      stats:genStats("dracula")},
+    {id:"secret-garden", n:20, title:"The Secret Garden", author:"Frances Hodgson Burnett", genre:"Fiction", year:"1911", shelf:"F-20", copies:2, out:0, loans:0,
+      desc:"Mary discovers a hidden garden on her uncle's estate. As she brings the garden back to life, she develops meaningful friendships and becomes more positive.",
+      stats:genStats("secret-garden")},
+    {id:"call-wild", n:21, title:"The Call of the Wild", author:"Jack London", genre:"Adventure", year:"1903", shelf:"F-21", copies:2, out:0, loans:0,
+      desc:"Buck, a domesticated dog, is taken to the harsh wilderness of the Yukon, where he learns to survive and adapt to the challenges of nature.",
+      stats:genStats("call-wild")},
+    {id:"wind-willows", n:22, title:"The Wind in the Willows", author:"Kenneth Grahame", genre:"Fiction", year:"1908", shelf:"F-22", copies:2, out:0, loans:0,
+      desc:"A charming story about animal friends living along a riverbank. It explores friendship, loyalty, adventure, and the value of home.",
+      stats:genStats("wind-willows")},
+    {id:"wizard-oz", n:23, title:"The Wonderful Wizard of Oz", author:"L. Frank Baum", genre:"Fantasy", year:"1900", shelf:"F-23", copies:2, out:0, loans:0,
+      desc:"Dorothy and her dog Toto are transported to the magical land of Oz, where they meet new friends while searching for a way home. Their journey teaches courage, intelligence, and friendship.",
+      stats:genStats("wizard-oz")},
+    {id:"around-world-80", n:24, title:"Around the World in Eighty Days", author:"Jules Verne", genre:"Adventure", year:"1873", shelf:"F-24", copies:2, out:0, loans:0,
+      desc:"Phileas Fogg makes a wager that he can travel around the world in eighty days. His journey is filled with unexpected events, discoveries, and difficult challenges.",
+      stats:genStats("around-world-80")},
+    {id:"tom-sawyer", n:25, title:"The Adventures of Tom Sawyer", author:"Mark Twain", genre:"Adventure", year:"1876", shelf:"F-25", copies:2, out:0, loans:0,
+      desc:"Tom Sawyer is a mischievous boy who enjoys exploring, playing tricks, and having adventures with his friends. The novel captures the fun and challenges of growing up.",
+      stats:genStats("tom-sawyer")},
+    {id:"star-wars-bloodline", n:26, title:"Star Wars: Bloodline", author:"Claudia Gray", genre:"Science fiction", year:"2016", shelf:"F-26", copies:2, out:0, loans:0,
+      desc:"A political thriller centered on Princess Leia Organa as she tries to protect a fragile democratic government from corruption and a rising military threat.",
+      stats:genStats("star-wars-bloodline")},
+    {id:"harry-potter-philosophers-stone", n:27, title:"Harry Potter and the Philosopher's Stone", author:"J. K. Rowling", genre:"Fantasy", year:"1997", shelf:"F-27", copies:2, out:0, loans:0,
+      desc:"The first novel in the Harry Potter series follows Harry as he discovers that he is a wizard and begins his education at Hogwarts School of Witchcraft and Wizardry.",
+      stats:genStats("harry-potter-philosophers-stone")},
+    {id:"psychology-money", n:28, title:"The Psychology of Money", author:"Morgan Housel", genre:"Non-fiction", year:"2020", shelf:"N-28", copies:2, out:0, loans:0,
+      desc:"A book about how human behavior, emotion, and personal history shape financial decisions, often more than mathematical knowledge or intelligence.",
+      stats:genStats("psychology-money")}
+  ];
+    const members = [
+    {id:'student1', name:'Student One', credit:92},
+    {id:'ana',      name:'Ana Reyes', credit:94},
+    {id:'miguel',   name:'Miguel Santos', credit:71},
+    {id:'lea',      name:'Lea Cruz', credit:52},
+    {id:'dela',     name:'J. Dela Peña', credit:38}
+  ];
+  const bookings = [
+    {id:'SLB-20411', user:'ana',    date:keyPlus(1),  slot:1, seat:'B2', status:'booked'},
+    {id:'SLB-20412', user:'miguel', date:keyPlus(2),  slot:3, seat:'D1', status:'booked'},
+    {id:'SLB-20413', user:'lea',    date:todayKey(),  slot:4, seat:'C3', status:'booked'},
+    {id:'SLB-20414', user:'dela',   date:keyPlus(-1), slot:2, seat:'F1', status:'noshow'}
+  ];
+  const loans = [
+    {id:'LN-3001', user:'ana',    bookId:'1984',   mode:'takeout', created:keyPlus(-2), due:keyPlus(5),  status:'reserved'},
+    {id:'LN-3002', user:'lea',    bookId:'the-hobbit',     mode:'takeout', created:keyPlus(-9), due:keyPlus(-2), status:'reserved'},
+    {id:'LN-3003', user:'miguel', bookId:'art-of-war', mode:'dine',    created:todayKey(),  due:todayKey(), status:'reserved'}
+  ];
+  return {books, members, bookings, loans, history:[]};
+}
+const DB = {books:[], members:[], bookings:[], loans:[], history:[], seatLocks:[], genres:[]};
+let session = null;
+let dataReady = false;
+let provisioningAccount = false;
+let signOutInProgress = false;
+let activeUnsubscribers = [];
+const databaseCollections = ['books','members','bookings','loans','history','seatLocks','genres'];
+const stopDataListeners = () => { activeUnsubscribers.forEach(stop => stop()); activeUnsubscribers = []; };
+function resetDatabase(){ for (const name of databaseCollections) DB[name] = []; dataReady = false; }
+function listenToQuery(name, sourceQuery, pending, {optional=false}={}){
+  activeUnsubscribers.push(onSnapshot(sourceQuery, snapshot => {
+    DB[name] = snapshot.docs.map(item => ({...item.data(),id:item.id}));
+    pending.left--;
+    if (pending.left <= 0) { dataReady = true; render(); }
+    else render();
+  }, error => { console.error(`Firestore ${name} listener failed`, error); toast(`Could not load ${name}. Check Firestore rules.`); if(optional){DB[name]=[];pending.left--;if(pending.left<=0){dataReady=true;render();}} }));
+}
+function listenToDocument(name, reference, pending){
+  activeUnsubscribers.push(onSnapshot(reference, snapshot => {
+    DB[name] = snapshot.exists() ? [{...snapshot.data(),id:snapshot.id}] : [];
+    pending.left--;
+    if (pending.left <= 0) { dataReady = true; render(); }
+    else render();
+  }, error => { console.error(`Firestore ${name} listener failed`, error); toast(`Could not load ${name}. Check Firestore rules.`); }));
+}
+async function watchUserData(user, role){
+  stopDataListeners(); resetDatabase();
+  const pending = {left:7};
+  listenToQuery('books', collection(db,'books'), pending);
+  listenToQuery('genres', collection(db,'genres'), pending, {optional:true});
+  if (role === 'moderator') listenToQuery('members', collection(db,'members'), pending);
+  else listenToDocument('members', doc(db,'members',user.uid), pending);
+  const ownerQuery = name => role === 'moderator'
+    ? collection(db,name)
+    : query(collection(db,name), where('user','==',user.uid));
+  listenToQuery('bookings', ownerQuery('bookings'), pending);
+  listenToQuery('loans', ownerQuery('loans'), pending);
+  listenToQuery('history', role === 'moderator' ? collection(db,'history') : query(collection(db,'history'), where('user','==',user.uid)), pending);
+  listenToQuery('seatLocks', query(collection(db,'seatLocks'),where('date','>=',todayKey()),where('date','<=',keyPlus(45))), pending);
+}
+onAuthStateChanged(auth, async user => {
+  if (user && provisioningAccount) return;
+  stopDataListeners(); resetDatabase(); session = null;
+  if (!user) { render(); return; }
+  try {
+    const profileSnapshot = await getDoc(doc(db,'profiles',user.uid));
+    if (!profileSnapshot.exists()) throw new Error('Your account has no library profile. Ask a moderator to provision it.');
+    const profile = profileSnapshot.data();
+    if (!['student','moderator'].includes(profile.role)) throw new Error('Your library role is invalid.');
+    session = {id:user.uid, role:profile.role, name:profile.name || user.displayName || 'Library member', seatLockKey:profile.seatLockKey};
+    await watchUserData(user, profile.role);
+  } catch (error) {
+    console.error('Firebase account setup failed', error);
+    toast(error.message || 'Could not load your library account.');
+    await signOut(auth);
+    render();
+  }
+});
+
+/* fill in covers / descriptions / stats for books saved by an earlier version */
+function genDist(k, n){ const w = Array.from({length:n}, (_,i) => 10 + hash(k+i)*30), t = w.reduce((a,b)=>a+b,0), r = w.map(x => Math.round(x/t*100)); r[0] += 100 - r.reduce((a,b)=>a+b,0); return r; }
+function genStats(id){ return {year:genDist(id+'y',5), college:genDist(id+'c',5), ontime:80+Math.round(hash(id+'o')*18), avgDays:4+Math.round(hash(id+'d')*4), inLib:20+Math.round(hash(id+'l')*40), peak:['Morning','Afternoon','Evening'][Math.floor(hash(id+'p')*3)]}; }
+const member = id => DB.members.find(m => m.id === id);
+const memberName = id => (member(id) || {name:String(id)}).name;
+const bookById = id => DB.books.find(b => b.id === id);
+const activeLoans = () => DB.loans.filter(l => l.status === 'reserved');
+const availCopies = b => Number.isFinite(b.availableNow) ? b.availableNow : Math.max(0,b.copies-(b.out||0)-activeLoans().filter(loan=>loan.bookId===b.id).length);
+const isOverdue = l => l.status==='reserved' && l.mode==='takeout' && l.due < todayKey();
+function seatLockEntries(date, range, seat, studentKey){
+  const entries = new Map();
+  for (let minute=Math.floor(range[0]/15)*15; minute<range[1]; minute+=15){
+    const bucket = Math.floor(minute/30)*30, id=`${date}_${bucket}`;
+    if (!entries.has(id)) entries.set(id,{id,date,seat,studentKey,bucket,slices:[]});
+    entries.get(id).slices.push((minute-bucket)/15);
+  }
+  return [...entries.values()];
+}
+const seatLockIds = (date,range,seat,studentKey) => seatLockEntries(date,range,seat,studentKey).map(lock=>lock.id);
+function reportFirebaseError(error){
+  console.error('Firebase operation failed', error);
+  toast(error.code === 'permission-denied' ? 'Permission denied. Check the Firestore rules.' : (error.message || 'Firebase operation failed.'));
+}
+async function adjustCredit(id, delta, reason, absolute){
+  const memberRef = doc(db,'members',id), historyRef = doc(collection(db,'history'));
+  await runTransaction(db, async tx => {
+    const memberSnapshot = await tx.get(memberRef);
+    if (!memberSnapshot.exists()) throw new Error('Member record not found.');
+    const before = Number(memberSnapshot.data().credit) || 0;
+    const after = Math.max(0, Math.min(100, absolute ? delta : before + delta));
+    if (after === before) return;
+    tx.update(memberRef,{credit:after});
+    tx.set(historyRef,{user:id,delta:after-before,reason,at:Date.now()});
+  });
+}
+async function cancelSeatBooking(id){
+  const bookingRef = doc(db,'bookings',id);
+  await runTransaction(db,async tx => {
+    const snapshot = await tx.get(bookingRef);
+    if (!snapshot.exists()) throw new Error('Seat reservation not found.');
+    const booking = {id:snapshot.id,...snapshot.data()};
+    if (booking.status!=='booked') throw new Error('This seat reservation is no longer active.');
+    if (booking.user!==session.id && session.role!=='moderator') throw new Error('You can only cancel your own seat reservation.');
+    const ids = booking.lockIds || seatLockIds(booking.date,bRange(booking),booking.seat,booking.studentKey);
+    const locks = await Promise.all(ids.map(lockId => tx.get(doc(db,'seatLocks',lockId))));
+    tx.update(bookingRef,{status:'cancelled'});
+    locks.forEach((lock,index) => {
+      if (!lock.exists()) return;
+      const data=lock.data(), changes={};
+      changes.lastMutation={bookingId:id,seat:booking.seat,studentKey:booking.studentKey,action:'release'};
+      for (const slice of [0,1]) {
+        const seats={...(data[`seats${slice}`]||{})}, students={...(data[`students${slice}`]||{})};
+        if (seats[booking.seat]===id) { delete seats[booking.seat]; changes[`seats${slice}`]=seats; }
+        if (students[booking.studentKey]===id) { delete students[booking.studentKey]; changes[`students${slice}`]=students; }
+      }
+      if (Object.keys(changes).length) tx.update(doc(db,'seatLocks',ids[index]),changes);
+    });
+  });
+}
+async function cancelBookLoan(id){
+  const loanRef = doc(db,'loans',id);
+  await runTransaction(db,async tx => {
+    const snapshot = await tx.get(loanRef);
+    if (!snapshot.exists()) throw new Error('Book reservation not found.');
+    const loan = snapshot.data();
+    if (loan.status!=='reserved') throw new Error('This book reservation is no longer active.');
+    if (loan.user!==session.id && session.role!=='moderator') throw new Error('You can only cancel your own book reservation.');
+    const bookRef = doc(db,'books',loan.bookId), lockRef = doc(db,'copyLocks',loan.copyLockId);
+    const [bookSnapshot,lockSnapshot] = await Promise.all([tx.get(bookRef),tx.get(lockRef)]);
+    if (!bookSnapshot.exists() || !lockSnapshot.exists()) throw new Error('Book record or active copy lock not found.');
+    if (lockSnapshot.data().loanId!==id || lockSnapshot.data().bookId!==loan.bookId) throw new Error('The active copy lock does not match this loan. Ask a moderator to review this record.');
+    const book = bookSnapshot.data();
+    if (!Number.isInteger(book.activeLoanCount) || book.activeLoanCount < 1) throw new Error('Book loan counter is inconsistent. Ask a moderator to review this record.');
+    if (!Number.isInteger(book.copies) || !Number.isInteger(book.availableNow) || book.availableNow !== book.copies-book.activeLoanCount) throw new Error('Book availability is inconsistent. Ask a moderator to review this record.');
+    const availableNow = book.availableNow;
+    tx.update(loanRef,{status:'cancelled'});
+    tx.delete(lockRef);
+    tx.update(bookRef,{loans:Math.max(0,(Number(book.loans)||0)-1),activeLoanCount:book.activeLoanCount-1,availableNow:availableNow+1,lastLoanId:id});
+  });
+}
+async function recordSeatOutcome(id,outcome){
+  const bookingRef = doc(db,'bookings',id), historyRef = doc(collection(db,'history'));
+  await runTransaction(db,async tx => {
+    const snapshot = await tx.get(bookingRef);
+    if (!snapshot.exists()) throw new Error('Seat reservation not found.');
+    const booking = snapshot.data();
+    if (booking.status!=='booked') throw new Error('This seat reservation has already been processed.');
+    const memberRef = doc(db,'members',booking.user), memberSnapshot = await tx.get(memberRef);
+    if (!memberSnapshot.exists()) throw new Error('Member record not found.');
+    let lockIds = booking.lockIds || [];
+    let lockSnapshots = [];
+    if (outcome==='noshow') {
+      if (!lockIds.length) lockIds = seatLockIds(booking.date,bRange(booking),booking.seat,booking.studentKey);
+      lockSnapshots = await Promise.all(lockIds.map(lockId => tx.get(doc(db,'seatLocks',lockId))));
+    }
+    const delta = outcome==='attended' ? 3 : -15;
+    const before = Number(memberSnapshot.data().credit)||0, after=Math.max(0,Math.min(100,before+delta));
+    tx.update(bookingRef,{status:outcome});
+    if (after!==before) {
+      tx.update(memberRef,{credit:after});
+      tx.set(historyRef,{user:booking.user,delta:after-before,reason:outcome==='attended'?'Attended seat booking':'No-show on seat booking',at:Date.now()});
+    }
+    lockSnapshots.forEach((lock,index) => {
+      if (!lock.exists()) return;
+      const data=lock.data(), changes={};
+      changes.lastMutation={bookingId:id,seat:booking.seat,studentKey:booking.studentKey,action:'release'};
+      for (const slice of [0,1]) {
+        const seats={...(data[`seats${slice}`]||{})}, students={...(data[`students${slice}`]||{})};
+        if (seats[booking.seat]===id) { delete seats[booking.seat]; changes[`seats${slice}`]=seats; }
+        if (students[booking.studentKey]===id) { delete students[booking.studentKey]; changes[`students${slice}`]=students; }
+      }
+      if (Object.keys(changes).length) tx.update(doc(db,'seatLocks',lockIds[index]),changes);
+    });
+  });
+}
+async function recordLoanOutcome(id,kind,late=false){
+  const loanRef = doc(db,'loans',id), historyRef = doc(collection(db,'history'));
+  await runTransaction(db,async tx => {
+    const snapshot = await tx.get(loanRef);
+    if (!snapshot.exists()) throw new Error('Book reservation not found.');
+    const loan = snapshot.data();
+    if (loan.status!=='reserved') throw new Error('This book reservation has already been processed.');
+    const memberRef = doc(db,'members',loan.user), lockRef = doc(db,'copyLocks',loan.copyLockId), bookRef=doc(db,'books',loan.bookId);
+    const [memberSnapshot,lockSnapshot,bookSnapshot] = await Promise.all([tx.get(memberRef),tx.get(lockRef),tx.get(bookRef)]);
+    if (!memberSnapshot.exists() || !bookSnapshot.exists() || !lockSnapshot.exists()) throw new Error('Member, book, or active copy lock not found.');
+    if (lockSnapshot.data().loanId!==id || lockSnapshot.data().bookId!==loan.bookId) throw new Error('The active copy lock does not match this loan. Ask a moderator to review this record.');
+    const delta = kind==='damaged' ? -25 : late ? -10 : 5;
+    const reason = kind==='damaged' ? 'Damaged or lost book' : late ? 'Returned a book late' : 'Returned a book on time';
+    const before=Number(memberSnapshot.data().credit)||0, after=Math.max(0,Math.min(100,before+delta));
+    const book = bookSnapshot.data();
+    if (!Number.isInteger(book.activeLoanCount) || book.activeLoanCount < 1) throw new Error('Book loan counter is inconsistent. Ask a moderator to review this record.');
+    if (!Number.isInteger(book.copies) || !Number.isInteger(book.availableNow) || book.availableNow !== book.copies-book.activeLoanCount) throw new Error('Book availability is inconsistent. Ask a moderator to review this record.');
+    tx.update(loanRef,{status:'returned',returnType:kind==='damaged'?'damaged':late?'late':'on-time'});
+    tx.delete(lockRef);
+    tx.update(bookRef,{activeLoanCount:book.activeLoanCount-1,availableNow:book.availableNow+1,lastLoanId:id});
+    if (after!==before) {
+      tx.update(memberRef,{credit:after});
+      tx.set(historyRef,{user:loan.user,delta:after-before,reason,at:Date.now()});
+    }
+  });
+}
+
+/* ================= seat availability ================= */
+const OPEN = 8*60, CLOSE = 19*60;
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const fromMin = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const fmtMin = m => { const h = Math.floor(m/60); return `${((h+11)%12)+1}:${pad(m%60)} ${h>=12?'PM':'AM'}`; };
+const overlap = (a,b) => a[0] < b[1] && b[0] < a[1];
+const slotRange = id => [SLOTS[id].h*60, SLOTS[id].h*60+120];
+const bRange = b => b.start != null ? [b.start, b.end] : slotRange(b.slot);
+const bLabel = b => b.start != null ? `${fmtMin(b.start)} – ${fmtMin(b.end)}` : SLOTS[b.slot].label;
+const bKey = b => b.date + String(bRange(b)[0]).padStart(4,'0');
+const isActiveSeat = b => b.status==='booked' || b.status==='attended';
+const nowMin = () => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); };
+function seatTaken(date, range, seat){
+  for (let minute=Math.floor(range[0]/15)*15; minute<range[1]; minute+=15){
+    const bucket=Math.floor(minute/30)*30, slice=(minute-bucket)/15;
+    const lock=DB.seatLocks.find(item=>item.id===`${date}_${bucket}`);
+    if (lock?.[`seats${slice}`]?.[seat]) return true;
+  }
+  if (DB.bookings.some(b => b.date===date && b.seat===seat && isActiveSeat(b) && overlap(bRange(b), range))) return true;
+  return SLOTS.some(s => overlap(slotRange(s.id), range) && hash(`${date}|${s.id}|${seat}`) < (PWD_SEATS.includes(seat) ? .08 : (s.peak ? .4 : .22)));
+}
+function slotPast(date, slot){
+  if (date < todayKey()) return true;
+  return date === todayKey() && new Date().getHours() >= SLOTS[slot].h + 2;
+}
+const busyDay = k => { const d = parseKey(k); return d.getDay()!==0 && d.getDay()!==6 && hash('busy'+k) > .62; };
+const firstOpenSlot = date => SLOTS.findIndex(s => !slotPast(date, s.id));
+
+/* ================= UI state ================= */
+const ui = { q:'', genreFilter:'', availableOnly:false, bookSort:'added', date:null, slot:0, seat:null, pwdOnly:false, cal:null, resTab:'seats', custom:false, start:'09:00', end:'11:00' };
+const curRange = () => ui.custom ? [toMin(ui.start||'00:00'), toMin(ui.end||'00:00')] : slotRange(ui.slot);
+const curLabel = () => ui.custom ? `${fmtMin(toMin(ui.start))} – ${fmtMin(toMin(ui.end))}` : SLOTS[ui.slot].label;
+function rangeError(){
+  if (!ui.custom) return slotPast(ui.date, ui.slot) ? 'That slot has already passed.' : '';
+  if (!ui.start || !ui.end) return 'Choose a start and end time.';
+  const a = toMin(ui.start), z = toMin(ui.end);
+  if (z <= a) return 'End time must be after the start time.';
+  if (a%15 || z%15) return 'Choose times in 15-minute increments.';
+  if (a < OPEN || z > CLOSE) return `Library hours are ${fmtMin(OPEN)} – ${fmtMin(CLOSE)}.`;
+  if (z - a < 30) return 'Minimum booking is 30 minutes.';
+  if (z - a > 240) return 'Maximum booking is 4 hours.';
+  if (ui.date < todayKey()) return 'That date has already passed.';
+  if (ui.date === todayKey() && a < nowMin()) return 'That start time has already passed. Start from now or later.';
+  return '';
+}
+function initSeat(){
+  const u = member(session.id), t = trusted(u.credit);
+  let d = todayKey(); if (firstOpenSlot(d) < 0 && t) d = keyPlus(1);
+  ui.date = d; ui.slot = Math.max(0, firstOpenSlot(d)); ui.seat = null; ui.pwdOnly = false; ui.custom = false; ui.start = '09:00'; ui.end = '11:00';
+  const p = parseKey(d); ui.cal = {y:p.getFullYear(), m:p.getMonth()};
+}
+
+/* ================= modal ================= */
+function modal(html, handler, cls=''){
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(ov);
+  const k = e => { if (e.key==='Escape') close(); };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', k); };
+  document.addEventListener('keydown', k);
+  ov.addEventListener('click', e => {
+    if (e.target===ov) return close();
+    const b = e.target.closest('[data-m]'); if (b) handler(b.dataset.m, b, ov, close);
+  });
+  const f = ov.querySelector('input,select,button'); if (f) f.focus();
+  return close;
+}
+
+/* ================= login and registration ================= */
+let authMode = 'login';
+let authBusy = false;
+let otp = null;
+const validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+let authRole = 'student';
+const passwordEye = hidden => hidden
+  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.1 0 2.1-.2 3-.5"/></svg>'
+  : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+function otpFields(id){
+  return `<div class="fld otp-stage" hidden>
+    <p>Academic demo only. Enter the code shown here. No OTP email is sent.</p>
+    <p>Demo code <output></output></p>
+    <label for="${id}">Six-digit code</label><input id="${id}" inputmode="numeric" maxlength="6" autocomplete="off">
+    <small class="field-error" role="alert"></small>
+  </div>`;
+}
+function verifyDemoCode(form, email){
+  const stage = form.querySelector('.otp-stage');
+  const input = stage.querySelector('input');
+  const error = stage.querySelector('[role="alert"]');
+  if (otp?.form !== form || otp.email !== email){
+    const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+    otp = {form,email,code};
+    stage.hidden = false;
+    stage.querySelector('output').textContent = code;
+    input.value = '';
+    error.textContent = '';
+    input.focus();
+    return false;
+  }
+  if (input.value.trim() === otp.code) return true;
+  error.textContent = 'Enter the six-digit code shown above.';
+  input.focus();
+  return false;
+}
+async function submitAuth(e, action){
+  e.preventDefault();
+  if (authBusy) return;
+  const form = e.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  authBusy = true;
+  button.disabled = true;
+  try { await action(form); }
+  finally { authBusy = false; button.disabled = false; }
+}
+async function resetPassword(){
+  const email = $('#reset-email').value.trim();
+  const message = $('#reset-message');
+  if (!validEmail(email)){ message.textContent = 'Enter a valid email address.'; return; }
+  const sent = 'If an account exists for this address, check your inbox for a reset link.';
+  try {
+    await sendPasswordResetEmail(auth,email);
+    message.textContent = sent;
+  } catch(error){
+    message.textContent = error.code === 'auth/user-not-found' ? sent : 'Could not request a reset link. Please try again.';
+  }
+}
+function vLogin(){
+
+  const form = authMode === 'register' ? `
+    <h2>Create account</h2><p class="sub">Register for a personal library account.</p>
+    <div class="fld"><label for="rname">Full name</label><input id="rname" maxlength="60" autocomplete="name" required><small>Use your name without numbers.</small><small class="field-error" id="err-rname" role="alert"></small></div>
+    <div class="fld"><label for="ruser">Username</label><input id="ruser" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" autocomplete="username" autocapitalize="none" spellcheck="false" required><small>3–20 letters or numbers; hyphens and underscores are allowed</small><small class="field-error" id="err-ruser" role="alert"></small></div>
+    <div class="fld"><label for="remail">Email address</label><input id="remail" type="email" autocomplete="email" required><small>Use an inbox you can access for password resets.</small><small class="field-error" id="err-remail" role="alert"></small></div>
+    <div class="fld"><label for="rpw">Password</label><div class="passwrap"><input id="rpw" type="password" minlength="9" autocomplete="new-password" required><button class="pass-toggle" type="button" data-a="toggle-password" data-target="rpw" aria-label="Show password" aria-pressed="false" title="Show password">${passwordEye(false)}</button></div><small>At least 9 characters, including an uppercase letter and a special character.</small><small class="field-error" id="err-rpw" role="alert"></small></div>
+    <div class="fld"><label for="rcpw">Confirm password</label><input id="rcpw" type="password" minlength="9" autocomplete="new-password" required><small class="field-error" id="err-rcpw" role="alert"></small></div>
+    <details class="auth-terms"><summary>Terms and Conditions and Data Privacy</summary>
+      <p>Use your account for library services and keep your credentials private. LibraTech uses your name, username, email, and library activity to manage your account, reservations, and booker credit. Your sign-in email is stored in Firebase Authentication and your library profile.</p>
+      <p>The Philippine Data Privacy Act of 2012 (Republic Act No. 10173) governs how personal data is handled and gives you rights including access to and correction of your personal information. Contact library staff to exercise these rights.</p>
+      <p><a href="https://privacy.gov.ph/data-privacy-act/" target="_blank" rel="noopener noreferrer">Read Republic Act No. 10173</a></p>
+    </details>
+    <label class="terms-check"><input id="rterms" type="checkbox" required> I agree to the Terms and Conditions and acknowledge the privacy notice.</label>
+    <small class="field-error" id="err-rterms" role="alert"></small>
+    ${otpFields('register-code')}
+    <button class="btn gold" type="submit">Create account</button>
+    <p class="authswitch">Already registered? <button type="button" data-a="authmode" data-mode="login">Sign in</button></p>` : authMode === "reset" ? `
+    <h2>Forgot password?</h2><p class="sub">Enter your registered email. For an older username-only account, ask library staff for help.</p>
+    <div class="fld"><label for="reset-email">Email address</label><input id="reset-email" type="email" autocomplete="email" required></div>
+    <p class="sub" id="reset-message" role="status"></p>
+    <button class="btn gold" type="submit">Send reset link</button>
+    <p class="authswitch"><button type="button" data-a="authmode" data-mode="login">Back to sign in</button></p>
+` : `
+    <div class="auth-tabs" role="tablist" aria-label="Account type"><button type="button" role="tab" aria-selected="${authRole==='student'}" class="${authRole==='student'?'on':''}" data-a="authrole" data-role="student">Member sign in</button><button type="button" role="tab" aria-selected="${authRole==='moderator'}" class="${authRole==='moderator'?'on':''}" data-a="authrole" data-role="moderator">Admin sign in</button></div>
+    <h2>${authRole==='moderator'?'Admin sign in':'Member sign in'}</h2><p class="sub">${authRole==='moderator'?'Sign in with an administrator account.':'Use your library member account to continue.'}</p>
+    <div class="fld"><label for="lid">${authRole==='moderator'?'Admin username or email':'Email or legacy username'}</label><input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+    <div class="fld"><label for="lpw">Password</label><div class="passwrap"><input id="lpw" type="password" autocomplete="current-password" required><button class="pass-toggle" type="button" data-a="toggle-password" data-target="lpw" aria-label="Show password" aria-pressed="false" title="Show password">${passwordEye(false)}</button></div></div>
+    ${otpFields('login-code')}
+    <p class="authswitch"><button type="button" data-a="authmode" data-mode="reset">Forgot password?</button></p>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn gold" type="submit">Log in</button>
+    <p class="authswitch">${authRole==='student'?'New to the library? <button type="button" data-a="authmode" data-mode="register">Create a member account</button>':'Member account? <button type="button" data-a="authrole" data-role="student">Member sign in</button>'}</p>`;
+  const formId = authMode === 'register' ? 'rf' : authMode === 'reset' ? 'reset-form' : 'lf';
+  return `<div class="login">
+  <section class="lbrand">
+    <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg></span>LibraTech</div>
+    <div><h1>Borrow smarter.<br><em>Study</em> better.</h1><p>Reserve books, book a seat at a four-seat study table, and keep your booker credit healthy. One place for members and library moderators.</p></div>
+    <svg class="plus" viewBox="0 0 340 340" aria-hidden="true">
+      <rect x="125" y="125" width="90" height="90" rx="20" fill="#232A63"/>
+      <rect x="140" y="20" width="60" height="60" rx="14" fill="none" stroke="#D9A62E" stroke-width="4"/>
+      <rect x="140" y="260" width="60" height="60" rx="14" fill="#D9A62E"/>
+      <rect x="20" y="140" width="60" height="60" rx="14" fill="none" stroke="#D9A62E" stroke-width="4"/>
+      <rect x="260" y="140" width="60" height="60" rx="14" fill="none" stroke="#3B4380" stroke-width="4"/>
+    </svg>
+  </section>
+  <section class="lform"><form class="lbox" id="${formId}" autocomplete="off" novalidate>${form}</form></section></div>`;
+}
+function onLogin(e){
+  void submitAuth(e, doLogin);
+}
+async function doLogin(form){
+  const u = $('#lid').value.trim().toLowerCase(), p = $('#lpw').value, err = $('#lerr');
+  if (!u || !p){ err.textContent = 'Enter your email or legacy username and password.'; return; }
+
+  const email = u.includes('@') ? u : usernameEmail(u);
+  if (!validEmail(email)){ err.textContent = 'Enter a valid email or legacy username.'; return; }
+  err.textContent = '';
+  if (!verifyDemoCode(form,email)) return;
+  let credential;
+  provisioningAccount = true;
+  try {
+    credential = await signInWithEmailAndPassword(auth,email,p);
+    const profileSnapshot = await getDoc(doc(db,'profiles',credential.user.uid));
+    if (!profileSnapshot.exists()) throw new Error('This account has no library profile. Ask a moderator to provision it.');
+    const profile = profileSnapshot.data();
+    if (profile.role !== authRole){
+      await signOut(auth);
+      ($('#lerr') || err).textContent = authRole==='moderator' ? 'This is not a moderator account.' : 'This is a moderator account. Choose Admin sign in.';
+      return;
+    }
+
+    session = {id:credential.user.uid,role:profile.role,name:profile.name || 'Library member',seatLockKey:profile.seatLockKey};
+    otp = null;
+    location.hash = profile.role==='student' ? '#/books' : '#/dashboard';
+    await watchUserData(credential.user,profile.role);
+  } catch(error) {
+    if (credential && auth.currentUser) await signOut(auth);
+    ($('#lerr') || err).textContent = error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found'
+      ? 'Incorrect email, username, or password.' : (error.message || 'Could not sign in.');
+    if (error.code) console.error('Firebase sign-in failed',error);
+  } finally {
+    provisioningAccount = false;
+  }
+}
+function setRegistrationError(id, message){
+  const input=$('#'+id), error=$('#err-'+id);
+  if (error) error.textContent=message;
+  if (input){ if (message) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid'); }
+}
+function onRegister(e){
+  void submitAuth(e, doRegister);
+}
+async function doRegister(){
+  const form = $('#rf');
+  // Public registration is student-only. The moderator option is available only
+  // on the sign-in screen; role assignment is performed by the trusted Admin SDK.
+  if (authMode !== 'register' || authRole !== 'student') {
+    authMode = 'login';
+    authRole = 'student';
+    render();
+    return;
+  }
+  const name=$('#rname').value.trim(), username=$('#ruser').value.trim().toLowerCase();
+  const password=$('#rpw').value, confirm=$('#rcpw').value;
+  const email=$('#remail').value.trim().toLowerCase();
+  ['rname','ruser','remail','rpw','rcpw','rterms'].forEach(id=>setRegistrationError(id,''));
+  if (!name){ setRegistrationError('rname','Enter your full name.'); return; }
+  if (/\d/.test(name) || !/\p{L}/u.test(name)){ setRegistrationError('rname','Enter a full name with letters and no numbers.'); return; }
+  if (!/^[a-z0-9_-]{3,20}$/.test(username)){ setRegistrationError('ruser','Choose a username with 3–20 letters or numbers; hyphens and underscores are allowed.'); return; }
+  if (!validEmail(email) || email.endsWith('@libratech-b27e.firebaseapp.com')){ setRegistrationError('remail','Enter an email address with an inbox you can access.'); return; }
+  if (password.length<9){ setRegistrationError('rpw','Your password must be longer than 8 characters.'); return; }
+  if (!/[A-Z]/.test(password)){ setRegistrationError('rpw','Add at least one capital letter to your password.'); return; }
+  if (!/[^A-Za-z0-9\s]/.test(password)){ setRegistrationError('rpw','Add at least one special character to your password.'); return; }
+  if (password!==confirm){ setRegistrationError('rcpw','The passwords do not match.'); $('#rcpw').select(); return; }
+
+  if (!$('#rterms').checked){ setRegistrationError('rterms','Accept the terms to create your account.'); $('#rterms').focus(); return; }
+  if (!verifyDemoCode(form,email)) return;
+  let credential = null;
+  provisioningAccount = true;
+  try {
+    credential = await createUserWithEmailAndPassword(auth,email,password);
+    const seatLockKey=newSeatLockKey();
+    const usernameRef = doc(db,'usernames',username);
+    const profileRef = doc(db,'profiles',credential.user.uid);
+    const memberRef = doc(db,'members',credential.user.uid);
+    await runTransaction(db,async tx => {
+      const existing = await tx.get(usernameRef);
+      if (existing.exists()) throw new Error('That username is already in use.');
+      tx.set(usernameRef,{uid:credential.user.uid});
+      tx.set(profileRef,{uid:credential.user.uid,memberId:credential.user.uid,name,username,email,role:'student',seatLockKey});
+      tx.set(memberRef,{id:credential.user.uid,name,credit:75});
+    });
+    session={id:credential.user.uid,role:'student',name,seatLockKey}; authMode='login';
+    await watchUserData(credential.user,'student');
+    provisioningAccount = false;
+    location.hash='#/books'; render(); toast(`Welcome, ${name}. Your account is ready.`);
+  } catch(error) {
+    if (credential?.user) { try { await deleteUser(credential.user); } catch(cleanupError) { console.error('Could not remove unprovisioned Auth user',cleanupError); } }
+    provisioningAccount = false;
+    if (error.message === 'That username is already in use.') setRegistrationError('ruser',error.message);
+    else if (error.code === 'auth/email-already-in-use') setRegistrationError('remail','That email is already in use.');
+    else if (error.code === 'auth/weak-password') setRegistrationError('rpw','Firebase requires a stronger password.');
+    else { reportFirebaseError(error); }
+  }
+}
+
+/* ================= shell ================= */
+const NAV = {
+  student:   [['books','Books','books'],['seats','Reserve a seat','seat'],['mine','My reservations','list'],['credit','Credit score','star']],
+  moderator: [['dashboard','Dashboard','chart'],['reservations','Reservations','clip'],['members','Members','users'],['inventory','Inventory','box'],['genres','Genres','genre']]
+};
+function shell(page, r){
+  const acc = member(session.id) || {name:session.name || 'Library member'}, nav = NAV[session.role];
+  return `<div class="shell"><aside class="side">
+    <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg></span>LibraTech</div>
+    <nav class="nav" aria-label="Main"><div class="lab">${session.role==='student'?'Member':'Moderator'}</div>${nav.map(n=>`<a class="${n[0]===r?'on':''}" href="#/${n[0]}" ${n[0]===r?'aria-current="page"':''}>${svg(n[2])}${n[1]}</a>`).join('')}</nav>
+    ${session.role==='student'?'<button class="tour-link" type="button" data-a="tutorial">Library tutorial</button>':''}
+    <div class="who"><span class="av">${esc(acc.name[0])}</span><div><b>${esc(acc.name)}</b><small>${session.role==='student'?'Student':'Moderator'}</small></div><button data-a="signout" aria-label="Sign out" title="Sign out">${svg('out')}</button></div>
+  </aside><main class="main"><header class="ph"><div><h1>${page.title}</h1><p>${page.sub}</p></div>${page.actions||''}</header>${page.html}</main></div>`;
+}
+const creditPill = c => `<button class="cp ${trusted(c)?'g':'r'}" data-a="nav" data-r="credit" title="View credit score">★ Credit ${c} · ${trusted(c)?'Trusted':'Not Trusted'}</button>`;
+
+const tutorialSteps = [
+  ['Browse books','Search by title or author, filter by genre, and open a book to see availability. Choose Reserve to start a reservation.'],
+  ['Reserve a seat','Choose a date and time, select an available seat, and confirm your booking.'],
+  ['Track your reservations','Open My reservations to see your seat bookings and reserved books.'],
+  ['Check your credit score','Open Credit score to see your booker credit and how library activity affects it.']
+];
+const tutorialSeen = new Set();
+function tutorialKey(){ return 'libratech-tutorial-v1:' + session.id; }
+function openTutorial(){
+  if (session?.role !== 'student' || $('.tutorial')) return;
+  const key = tutorialKey();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'dlg tutorial';
+  dialog.setAttribute('aria-labelledby','tutorial-title');
+  let step = 0;
+  function draw(){
+    const [title,description] = tutorialSteps[step];
+    const last = step === tutorialSteps.length-1;
+    dialog.innerHTML = '<h3 id="tutorial-title" tabindex="-1">'+title+'</h3><p>Step '+(step+1)+' of '+tutorialSteps.length+'</p><p>'+description+'</p>'
+      + '<div class="btns"><button class="btn out sm" data-step="skip">Skip</button>'
+      + '<button class="btn out sm" data-step="previous" '+(step===0?'disabled':'')+'>Previous</button>'
+      + '<button class="btn gold sm" data-step="'+(last?'finish':'next')+'">'+(last?'Finish':'Next')+'</button></div>';
+    dialog.querySelector('h3').focus();
+  }
+  dialog.addEventListener('click', e => {
+    const action = e.target.closest('[data-step]')?.dataset.step;
+    if (action === 'skip' || action === 'finish'){ dialog.close(); return; }
+    if (action !== 'next' && action !== 'previous') return;
+    step += action === 'next' ? 1 : -1;
+    draw();
+  });
+  dialog.addEventListener('close', () => {
+    tutorialSeen.add(key);
+    try { localStorage.setItem(key,'done'); } catch {}
+    dialog.remove();
+    $('[data-a="tutorial"]')?.focus();
+  });
+  document.body.appendChild(dialog);
+  draw();
+  dialog.showModal();
+  dialog.querySelector('h3').focus();
+}
+function maybeOpenTutorial(){
+  if (session.role !== 'student') return;
+  const key = tutorialKey();
+  if (tutorialSeen.has(key)) return;
+  try { if (localStorage.getItem(key)) return; } catch {}
+  openTutorial();
+}
+
+/* ================= student: books ================= */
+function availableGenreNames(){
+  const bySlug = new Map();
+  DB.genres.forEach(g => { const name=normalizeGenreName(g.name); if (name && genreSlug(name)) bySlug.set(genreSlug(name),name); });
+  DB.books.forEach(book => genresForBook(book).forEach(name => { if (!bySlug.has(genreSlug(name))) bySlug.set(genreSlug(name),name); }));
+  return [...bySlug.values()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+}
+const genreTags = book => `<span class="genre-tags">${genresForBook(book).map(name=>`<span class="genre-tag">${esc(name)}</span>`).join('')}</span>`;
+function filtered(){
+  return filterBooks(DB.books,{query:ui.q,genre:ui.genreFilter,availableOnly:ui.availableOnly,isAvailable:book=>availCopies(book)>0});
+}
+const coverHtml = (b, cls='') => `<div class="cover ${cls}" aria-hidden="true"><span>${esc(b.title[0])}</span><img src="book${b.n}.png" alt="" onload="this.parentNode.classList.add('has')" onerror="this.remove()"></div>`;
+const YEARS = ['1st year','2nd year','3rd year','4th year','Graduate'];
+const COLLEGES = ['Engineering','Business','Arts &amp; Sciences','Education','Other'];
+function distBars(labels, vals){
+  const top = vals.indexOf(Math.max(...vals));
+  return labels.map((l,i) => `<div class="dbar ${i===top?'top':''}"><span>${l}</span><div class="dtrack"><i style="width:${vals[i]}%"></i></div><b>${vals[i]}%</b></div>`).join('');
+}
+function openBook(id){
+  const b = bookById(id); if (!b) return;
+  const st = b.stats || genStats(b.id), av = availCopies(b);
+  const out = Math.max(Number(b.out)||0,(Number(b.copies)||0)-av);
+  const mine = session.role==='student' && activeLoans().find(l => l.bookId===b.id && l.user===session.id);
+  const canReserve = session.role==='student';
+  modal(`<div class="bdet">${coverHtml(b,'lg')}<div class="bt"><h3>${esc(b.title)}</h3><p class="by">by ${esc(b.author)} · ${esc(b.year || "Publication year unavailable")}</p>
+      <div class="pills">${genreTags(b)}<span class="pill n">Shelf ${esc(b.shelf)}</span>${mine?'<span class="pill n">Reserved by you</span>':av>0?`<span class="pill g">${av} of ${b.copies} available</span>`:'<span class="pill c">All copies out</span>'}</div>
+      <p class="desc">${esc(b.desc)}</p></div></div>
+    <div class="lab">Reader statistics</div>
+    <div class="mstats"><div><b>${Number(b.loans)||0}</b><span>Total loans</span></div><div><b>${out}</b><span>Out right now</span></div><div><b>${st.ontime}%</b><span>Returned on time</span></div><div><b>${st.avgDays} days</b><span>Avg. borrow length</span></div></div>
+    <div class="demo2"><div><div class="lab">Readers by year level</div>${distBars(YEARS, st.year)}</div><div><div class="lab">Readers by college</div>${distBars(COLLEGES, st.college)}</div></div>
+    <div class="lab">How it is read</div>
+    <div class="splitl"><span><b>In-Library Use ${st.inLib}%</b></span><span><b>Borrow Book ${100-st.inLib}%</b></span></div>
+    <div class="split" role="img" aria-label="In-Library Use ${st.inLib} percent, Borrow Book ${100-st.inLib} percent"><i style="width:${st.inLib}%;background:var(--gold)"></i><i style="width:${100-st.inLib}%;background:var(--navy)"></i></div>
+    <div class="splitl"><span>Most read in the <b>${st.peak.toLowerCase()}</b></span></div>
+    <p class="fine">Demo data for illustration. Percentages are shares of readers.</p>
+    <div class="btns"><button class="btn out" data-m="close">Close</button>${canReserve?`<button class="btn gold" data-m="reserve" ${mine||av<1?'disabled':''}>${mine?'Reserved':av<1?'Unavailable':'Reserve this book'}</button>`:`<button class="btn gold" data-m="close">Done</button>`}</div>`,
+    (m, el, ov, close) => { if (m==='close') close(); if (m==='reserve'){ close(); openReserve(id); } }, 'wide');
+}
+function bookCard(b){
+  const mine = activeLoans().find(l => l.bookId===b.id && l.user===session.id);
+  const av = availCopies(b);
+  const st = mine ? '<span class="pill n">Reserved by you</span>' : av>0 ? `<span class="pill g">${av} available</span>` : '<span class="pill c">All copies out</span>';
+  return `<article class="card bk" data-a="detail" data-id="${b.id}" title="View details">${coverHtml(b)}<div class="t"><div class="bk-title-line"><span class="book-number">#${b.n}</span><button class="ttl" data-a="detail" data-id="${b.id}">${esc(b.title)}</button></div><small>${esc(b.author)} · Shelf ${esc(b.shelf)}</small>${genreTags(b)}
+    <div class="row">${st}<button class="btn navy sm" data-a="reserve" data-id="${b.id}" ${mine||av<1?'disabled':''}>${mine?'Reserved':'Reserve'}</button></div></div></article>`;
+}
+const listHtml = () => {
+  const f = filtered();
+  f.sort(ui.bookSort==='title'
+    ? (a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'})
+    : (a,b)=>(Number(b.addedAt)||Number(b.n)||0)-(Number(a.addedAt)||Number(a.n)||0) || (b.n||0)-(a.n||0));
+  return f.length ? f.map(bookCard).join('') : '<div class="empty">No books match your search.</div>';
+};
+function pBooks(){
+  const u = member(session.id);
+  const genres = availableGenreNames();
+  return {title:'Books', sub:'Search the catalog and reserve a title.', actions:creditPill(u.credit), html:`
+  <div class="catalog-count"><b>${DB.books.length}</b> books total</div>
+  <div class="toolbar"><label class="search"><span aria-hidden="true">🔍</span><span class="sr">Search</span><input id="q" type="search" placeholder="Search by title, author or genre" value="${esc(ui.q)}"></label>
+  <div class="chips"><span class="filter-label">Availability</span><button class="chip ${ui.availableOnly?'on':''}" data-a="bookfilter" data-kind="availability">Available now</button><span class="filter-label">Genre</span><button class="chip ${!ui.genreFilter?'on':''}" data-a="bookfilter" data-kind="genre" data-value="">All genres</button>${genres.map(name=>`<button class="chip ${genreSlug(ui.genreFilter)===genreSlug(name)?'on':''}" data-a="bookfilter" data-kind="genre" data-value="${esc(name)}">${esc(name)}</button>`).join('')}</div>
+  <label class="sortbox" for="bookSort">Sort by <select id="bookSort"><option value="added" ${ui.bookSort==='added'?'selected':''}>Date added</option><option value="title" ${ui.bookSort==='title'?'selected':''}>Title A–Z</option></select></label></div>
+  <div class="bgrid" id="list">${listHtml()}</div>`};
+}
+function downloadReservationConfirmation(loan, book, user){
+  const lines = [
+    'SMART LIBRARY — RESERVATION CONFIRMATION',
+    '=========================================',
+    `Confirmation ID: ${loan.id}`,
+    `Member: ${user.name}`,
+    `Book: ${book.title}`,
+    `Author: ${book.author}`,
+    `Reservation type: ${loan.mode==='takeout'?'Borrow Book (take-home)':'In-Library Use'}`,
+    `Reserved on: ${fmtDate(loan.created)}`,
+    `Due date: ${loan.mode==='takeout'?fmtDate(loan.due):'Return before library closing today'}`,
+    '',
+    'Please keep this confirmation for your records.'
+  ];
+  const blob = new Blob([lines.join('\r\n')], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href=url; a.download=`reservation-confirmation-${loan.id}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function createLoanReservation(bookId, mode, close){
+  const bookRef = doc(db,'books',bookId), memberRef = doc(db,'members',session.id);
+  const loanId = `LN-${Date.now()}-${Math.floor(Math.random()*100000)}`;
+  const loanRef = doc(db,'loans',loanId);
+  try {
+    const result = await runTransaction(db,async tx => {
+      const [bookSnapshot,memberSnapshot] = await Promise.all([tx.get(bookRef),tx.get(memberRef)]);
+      if (!bookSnapshot.exists() || !memberSnapshot.exists()) throw new Error('The book or member record is unavailable.');
+      const book = bookSnapshot.data(), memberData = memberSnapshot.data();
+      if (mode==='takeout' && !trusted(memberData.credit)) throw new Error('Borrow Book needs credit 70+.');
+      if (!Number.isInteger(book.activeLoanCount) || book.activeLoanCount < 0) throw new Error('Book loan counter is missing or inconsistent. Ask a moderator to review this record.');
+      if (!Number.isInteger(book.copies) || !Number.isInteger(book.availableNow) || book.availableNow !== book.copies-book.activeLoanCount) throw new Error('Book availability is inconsistent. Ask a moderator to review this record.');
+      const currentAvailable = book.availableNow;
+      if (currentAvailable < 1) throw new Error('No copies left.');
+      let copyLockId = null, copyLockRef = null;
+      for (let copy=1; copy<=Math.max(0,Number(book.copies)||0); copy++){
+        const candidateId = `${bookId}_${copy}`, candidateRef = doc(db,'copyLocks',candidateId);
+        const candidate = await tx.get(candidateRef);
+        if (!candidate.exists()) { copyLockId=candidateId; copyLockRef=candidateRef; break; }
+      }
+      if (!copyLockRef) throw new Error('No copies left.');
+      const loan = {id:loanId,user:session.id,bookId,mode,created:todayKey(),due:mode==='takeout'?keyPlus(7):todayKey(),status:'reserved',copyLockId};
+      tx.set(loanRef,loan);
+      tx.set(copyLockRef,{id:copyLockId,bookId,copyNumber:Number(copyLockId.slice(bookId.length+1)),loanId});
+      tx.update(bookRef,{loans:(Number(book.loans)||0)+1,activeLoanCount:book.activeLoanCount+1,availableNow:Math.max(0,currentAvailable-1),lastLoanId:loanId});
+      return {loan,book,memberData};
+    });
+    close();
+    downloadReservationConfirmation(result.loan,{...result.book,id:bookId},result.memberData);
+    toast(`Reserved “${result.book.title}” · confirmation downloaded`);
+  } catch(error) { reportFirebaseError(error); }
+}
+
+function openReserve(id){
+  const b = bookById(id), u = member(session.id), t = trusted(u.credit);
+  let mode = t ? 'takeout' : 'dine';
+  const body = () => `<h3>Reserve “${esc(b.title)}”</h3><p>${esc(b.author)} · Shelf ${esc(b.shelf)}</p>
+    <div class="opts">
+      <button class="opt ${mode==='dine'?'sel':''}" data-m="dine"><b>📖 In-Library Use</b>Read inside the library. Return before closing. Open to all members.</button>
+      <button class="opt ${mode==='takeout'?'sel':''} ${t?'':'lock'}" data-m="takeout"><b>🎒 Borrow Book</b>${t?'Take it home for 7 days. Reminder 2 days before due.':'🔒 Locked. Needs Trusted status (credit 70+).'}</button></div>
+    <div class="note ${t?'n':''}">${t?`✓ You're Trusted (credit ${u.credit}). Borrow Book is unlocked.`:`Your credit is ${u.credit}. Return on time and keep bookings to reach 70 and unlock Borrow Book.`}</div>
+    <div class="btns"><button class="btn out" data-m="cancel">Cancel</button><button class="btn gold" data-m="ok">Confirm reservation</button></div>`;
+  const dlg = modal(body(), (m, el, ov, close) => {
+    if (m==='cancel') return close();
+    if (m==='dine' || m==='takeout'){
+      if (m==='takeout' && !t) return toast('Borrow Book needs credit 70+.');
+      mode = m; ov.querySelector('.dlg').innerHTML = body(); return;
+    }
+    if (m==='ok'){
+      void createLoanReservation(b.id,mode,close);
+    }
+  });
+}
+
+/* ================= student: seats ================= */
+function calHtml(u){
+  const {y,m} = ui.cal, first = new Date(y,m,1), n = new Date(y,m+1,0).getDate();
+  const t = trusted(u.credit), tk = todayKey(), max = keyPlus(45);
+  const now = new Date(), atMin = y===now.getFullYear() && m===now.getMonth();
+  let cells = DOW.map(d=>`<div class="dw">${d[0]}</div>`).join('') + '<div></div>'.repeat(first.getDay());
+  for (let d=1; d<=n; d++){
+    const k = `${y}-${pad(m+1)}-${pad(d)}`;
+    const off = k < tk || k > max || (!t && k !== tk);
+    const cls = ['d', k===ui.date?'sel':'', k===tk?'today':'', off?'off':''].join(' ');
+    const dot = busyDay(k) && k>=tk ? '<i class="bz"></i>' : '';
+    cells += off ? `<div class="${cls}" ${!t&&k>tk?'title="Advance holds need Trusted status"':''}>${d}${dot}</div>`
+                 : `<button class="${cls}" data-a="date" data-k="${k}" aria-label="${fmtDate(k)}">${d}${dot}</button>`;
+  }
+  return `<div class="calh"><button data-a="calm" data-d="-1" ${atMin?'disabled':''} aria-label="Previous month">‹</button><span>${MONTHS[m]} ${y}</span><button data-a="calm" data-d="1" aria-label="Next month">›</button></div><div class="cg">${cells}</div><div class="legend"><i></i> Busy (peak) day</div>`;
+}
+function seatMap(){
+  const R = curRange(), bad = !!rangeError();
+  return TABLES.map(T => {
+    let h = `<div class="tbl" role="group" aria-label="Table ${T}"><div class="tt">${T}</div>`;
+    for (const p of SEAT_POS){
+      const id = T+p, pwd = PWD_SEATS.includes(id);
+      const taken = !bad && seatTaken(ui.date, R, id);
+      const mine = !bad && DB.bookings.some(b => b.user===session.id && b.date===ui.date && b.seat===id && isActiveSeat(b) && overlap(bRange(b), R));
+      const dim = bad || (ui.pwdOnly && !pwd && !taken), sel = ui.seat === id;
+      const state = mine ? 'booked by you' : taken ? 'occupied' : sel ? 'selected' : 'available';
+      h += `<button class="seat ${pwd?'pwd':''} ${taken&&!mine?'occ':''} ${mine?'mine':''} ${sel?'sel':''} ${dim?'dim':''}" data-a="seat" data-p="${p}" data-id="${id}" ${taken||dim?'disabled':''} aria-pressed="${sel}" aria-label="Table ${T}, seat ${p}${pwd?', PWD-friendly':''}, ${state}" title="Seat ${id}${pwd?' · PWD-friendly':''} · ${state}">${mine?'You':sel?'✓':pwd?'♿':id}</button>`;
+    }
+    return h + '</div>';
+  }).join('');
+}
+function pSeats(){
+  const u = member(session.id), t = trusted(u.credit);
+  if (ui.date == null) initSeat();
+  const d = parseKey(ui.date), none = SLOTS.every(s => slotPast(ui.date, s.id));
+  const err = rangeError(), peakHit = ui.custom && !err && SLOTS.some(s => s.peak && overlap(slotRange(s.id), curRange()));
+  const customHtml = `<div class="customrow"><button class="chip ${ui.custom?'on':''}" data-a="custom" aria-pressed="${ui.custom}">⏱ Custom time</button><span class="hint">Choose your own start and end instead of a preset slot.</span></div>` + (ui.custom ? `
+    <div class="cfields"><div class="fld"><label for="cs">From</label><input id="cs" type="time" min="08:00" max="19:00" step="900" value="${ui.start}"></div><div class="fld"><label for="ce">To</label><input id="ce" type="time" min="08:00" max="19:00" step="900" value="${ui.end}"></div></div>
+    <div class="durs"><span>Quick length:</span>${[1,2,3,4].map(h=>`<button class="chip" data-a="dur" data-h="${h}">${h} hr${h>1?'s':''}</button>`).join('')}</div>
+    <div class="note ${err?'bad':'n'}" role="status">${err || `✓ ${curLabel()}${peakHit?' · overlaps a peak period, so seats fill faster.':''}`}</div>
+    <div class="hint2">Library hours 8:00 AM – 7:00 PM · 30 minutes to 4 hours</div>` : '');
+  return {title:'Reserve a seat', sub:`${ZONE} · every table seats four.`, actions:creditPill(u.credit), html:`
+  <div class="sgrid">
+    <div class="card" id="cal">${calHtml(u)}</div>
+    <div class="card"><div class="lab">Time · ${DOW[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()}</div>
+      <div class="slots">${SLOTS.map(s=>`<button class="slot ${s.peak?'pk':''} ${!ui.custom&&ui.slot===s.id?'on':''}" data-a="slot" data-i="${s.id}" ${slotPast(ui.date,s.id)?'disabled':''} aria-pressed="${!ui.custom&&ui.slot===s.id}">${s.label}${s.peak?'<small>PEAK</small>':''}</button>`).join('')}</div>
+      ${customHtml}
+      ${none?'<div class="note n">No more preset slots on this date. Pick another day or use a custom time.</div>':''}
+      ${t?'':'<div class="note">Not Trusted accounts can book same-day only. Reach credit 70 to unlock advance holds.</div>'}
+      <div class="note">♿ Recommended: A1–A2. Next to the entrance and lift, wide aisle, power outlet, priority for PWD members.</div></div>
+  </div>
+  <div class="card"><div class="floorh"><div><h2 style="font-size:19px">Floor plan</h2></div>
+    <button class="swrow" style="margin:0" data-a="pwd" role="switch" aria-checked="${ui.pwdOnly}"><span class="sw ${ui.pwdOnly?'on':''}"></span>♿ PWD-friendly seating only</button></div>
+    <div class="floor"><div class="ent"><span>↖ Entrance &amp; lift</span><span>4 seats per table</span></div><div class="tables">${seatMap()}</div></div>
+    <div class="legend2"><div class="lab">Legend</div><div class="lg">
+      <div><span class="sw2">A1</span><span><b>Available</b>Empty, tap to select</span></div>
+      <div><span class="sw2 sel">✓</span><span><b>Selected</b>Your pick, not yet confirmed</span></div>
+      <div><span class="sw2 occ"></span><span><b>Occupied</b>Already taken for this time</span></div>
+      <div><span class="sw2 pwd">♿</span><span><b>PWD-friendly</b>Empty, priority seat (A1, A2)</span></div>
+      <div><span class="sw2 mine">You</span><span><b>Booked by you</b>Your reservation for this slot</span></div>
+      <div><span class="sw2 dim">B1</span><span><b>Not shown</b>Greyed out when PWD-only is on</span></div>
+      <div><span class="sw2 tb">A</span><span><b>Table</b>Four seats: top, right, bottom, left</span></div>
+      <div><span class="sw2 en">↖</span><span><b>Entrance &amp; lift</b>Nearest to Table A</span></div></div></div>
+    <div class="sumbar"><div class="pick">${ui.seat?`Selected: <b>Table ${ui.seat[0]} · Seat ${ui.seat}</b> · ${fmtDate(ui.date)}, ${curLabel()}`:'Tap a seat to select it.'}</div>
+      <button class="btn gold" data-a="confirmseat">Confirm reservation</button></div></div>`};
+}
+async function confirmSeat(){
+  const u = member(session.id);
+  if (!ui.seat) return toast('Pick a seat first.');
+  const err = rangeError(); if (err) return toast(err);
+  const R = curRange();
+  if (seatTaken(ui.date, R, ui.seat)){ ui.seat = null; toast('That seat was just taken. Pick another.'); return render(); }
+  if (DB.bookings.some(b => b.user===u.id && b.date===ui.date && isActiveSeat(b) && overlap(bRange(b), R))) return toast('You already have a seat at this time.');
+  if (!trusted(u.credit) && ui.date !== todayKey()) return toast('Advance holds need Trusted status.');
+  const id = `SLB-${Date.now()}-${Math.floor(Math.random()*100000)}`;
+  if (!session.seatLockKey) return toast('Your seat-lock profile is incomplete. Ask a moderator to review your account.');
+  const lockEntries = seatLockEntries(ui.date,R,ui.seat,session.seatLockKey), lockIds=lockEntries.map(lock=>lock.id);
+  const booking = ui.custom ? {id,user:u.id,studentKey:session.seatLockKey,date:ui.date,start:R[0],end:R[1],seat:ui.seat,status:'booked',lockIds} : {id,user:u.id,studentKey:session.seatLockKey,date:ui.date,slot:ui.slot,seat:ui.seat,status:'booked',lockIds};
+  try {
+    await runTransaction(db,async tx => {
+      const memberRef = doc(db,'members',u.id), memberSnapshot = await tx.get(memberRef);
+      if (!memberSnapshot.exists()) throw new Error('Member record not found.');
+      const current = memberSnapshot.data();
+      if (!trusted(current.credit) && booking.date!==todayKey()) throw new Error('Advance holds need Trusted status.');
+      const locks = await Promise.all(lockEntries.map(lock => tx.get(doc(db,'seatLocks',lock.id))));
+      if (locks.some((snapshot,index) => lockEntries[index].slices.some(slice => {
+        const data=snapshot.exists()?snapshot.data():{};
+        return data[`seats${slice}`]?.[booking.seat] || data[`students${slice}`]?.[booking.studentKey];
+      }))) throw new Error('That seat or time was just taken. Pick another.');
+      tx.set(doc(db,'bookings',id),booking);
+      tx.set(doc(db,'seatLockManifests',id),{id,bookingId:id});
+      lockEntries.forEach((entry,index) => {
+        const data=locks[index].exists()?locks[index].data():{id:entry.id,date:entry.date,bucket:entry.bucket,seats0:{},seats1:{},students0:{},students1:{}};
+        entry.slices.forEach(slice=>{
+          data[`seats${slice}`]={...(data[`seats${slice}`]||{}),[booking.seat]:id};
+          data[`students${slice}`]={...(data[`students${slice}`]||{}),[booking.studentKey]:id};
+        });
+        data.lastMutation={bookingId:id,seat:booking.seat,studentKey:booking.studentKey,action:'reserve'};
+        tx.set(doc(db,'seatLocks',entry.id),data);
+      });
+    });
+  } catch(error) {
+    if (error.message==='That seat or time was just taken. Pick another.') { ui.seat=null; toast(error.message); render(); }
+    else reportFirebaseError(error);
+    return;
+  }
+  downloadSeatConfirmation(booking);
+  modal(`<div class="okc">✓</div><h3>You're all set!</h3><p>Your seat is reserved. Your confirmation text file has been downloaded.</p>
+    <div class="sum"><div><span>Seat</span><span>${booking.seat[0]}-${booking.seat[1]} · Table ${booking.seat[0]}</span></div><div><span>Zone</span><span>${ZONE}</span></div><div><span>Time</span><span>${fmtDate(booking.date)}, ${bLabel(booking)}</span></div><div><span>Confirmation #</span><span>${booking.id}</span></div></div>
+    <div class="btns"><button class="btn out" data-m="ics">Add to calendar</button><button class="btn gold" data-m="go">View reservations</button></div>`,
+    (m,el,ov,close) => { if (m==='ics') ics(booking); if (m==='go'){ close(); ui.date = null; location.hash='#/mine'; } }, 'c');
+  ui.seat = null; render();
+}
+function downloadSeatConfirmation(b){
+  const m = member(b.user);
+  const lines = [
+    'SMART LIBRARY — SEAT RESERVATION CONFIRMATION',
+    '==============================================',
+    `Confirmation ID: ${b.id}`,
+    `Member: ${m ? m.name : b.user}`,
+    `Date: ${fmtDate(b.date)}`,
+    `Time: ${bLabel(b)}`,
+    `Seat: ${b.seat} · Table ${b.seat[0]}`,
+    `Zone: ${ZONE}`,
+    '',
+    'Please keep this confirmation for your records.'
+  ];
+  const blob = new Blob([lines.join('\r\n')], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href=url; a.download=`reservation-confirmation-${b.id}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function ics(b){
+  const d = parseKey(b.date), [a0, a1] = bRange(b);
+  const f = m => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(Math.floor(m/60))}${pad(m%60)}00`;
+  const txt = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Smart Library System//EN','BEGIN:VEVENT',`UID:${b.id}@smartlibrary`,`DTSTAMP:${f(0)}`,`DTSTART:${f(a0)}`,`DTEND:${f(a1)}`,`SUMMARY:Library seat ${b.seat}`,`DESCRIPTION:Confirmation ${b.id}. ${ZONE}`,'LOCATION:Smart Library\\, 2nd Floor','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt],{type:'text/calendar'})); a.download = `${b.id}.ics`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= student: my reservations ================= */
+const ST = {booked:['c','Upcoming'], attended:['g','Attended'], noshow:['r','No-show'], cancelled:['n','Cancelled'], reserved:['c','Active'], returned:['g','Returned']};
+const stPill = s => `<span class="pill ${ST[s][0]}">${ST[s][1]}</span>`;
+function pMine(){
+  const u = member(session.id);
+  const seats = DB.bookings.filter(b=>b.user===u.id).sort((a,b)=> bKey(b).localeCompare(bKey(a)));
+  const loans = DB.loans.filter(l=>l.user===u.id).sort((a,b)=>b.created.localeCompare(a.created));
+  return {title:'My reservations', sub:'Your seats and books in one place.', html:`
+  <section class="sec"><h2>Seats <span class="pill n">${seats.length}</span></h2>
+  ${seats.length ? seats.map(b=>`<div class="card item"><div class="ic">${b.seat}</div><div class="t"><b>${fmtDate(b.date)}, ${bLabel(b)}</b><small>Table ${b.seat[0]} · Seat ${b.seat} · ${ZONE} · ${b.id}</small></div>${stPill(b.status)}
+    ${b.status==='booked'?`<div class="acts"><button class="btn out sm" data-a="ics" data-id="${b.id}">Calendar</button><button class="btn danger sm" data-a="cancelseat" data-id="${b.id}">Cancel</button></div>`:''}</div>`).join('') : '<div class="card empty">No seat reservations yet. <a href="#/seats">Reserve a seat</a></div>'}</section>
+  <section class="sec"><h2>Books <span class="pill n">${loans.length}</span></h2>
+  ${loans.length ? loans.map(l=>{ const b=bookById(l.bookId) || {title:'Catalog title unavailable', author:'Unknown author'}; const od=isOverdue(l);
+    return `<div class="card item"><div class="ic">${esc(b.title[0])}</div><div class="t"><b>${esc(b.title)}</b><small>${l.mode==='takeout'?'Borrowed · due '+fmtDate(l.due):'In-Library Use · read in the library'} · ${esc(b.author)}</small></div>${od?'<span class="pill r">Overdue</span>':stPill(l.status)}
+    ${l.status==='reserved'?`<div class="acts"><button class="btn danger sm" data-a="cancelloan" data-id="${l.id}">Cancel</button></div>`:''}</div>`; }).join('') : '<div class="card empty">No books reserved. <a href="#/books">Browse the catalog</a></div>'}</section>`};
+}
+
+/* ================= student: credit ================= */
+function pCredit(){
+  const u = member(session.id), t = trusted(u.credit), col = t?'var(--green)':'var(--red)';
+  const R = 100, C = 2*Math.PI*R, off = C*(1-u.credit/100);
+  const hist = DB.history.filter(h=>h.user===u.id).slice(0,6);
+  return {title:'Credit score', sub:'Your booker credit decides what you can reserve.', html:`
+  <div class="crd"><div class="card"><div class="ring"><svg viewBox="0 0 240 240" role="img" aria-label="Credit score ${u.credit}"><circle cx="120" cy="120" r="${R}" fill="none" stroke="#E1E3F0" stroke-width="16"/><circle cx="120" cy="120" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 120 120)"/></svg>
+    <div class="ringc"><b>${u.credit}</b><small style="color:${col}">${t?'TRUSTED':'NOT TRUSTED'}</small></div></div>
+    <div class="meter"><div class="mbar"><i class="a"></i><i class="b"></i><span class="knob" style="left:${u.credit}%"></span></div><div class="mlab"><span style="color:var(--red)">Not Trusted 0–69</span><span style="color:var(--green)">Trusted 70+</span></div></div></div>
+  <div class="card"><div class="lab">How your score changes</div>${RULES.map(r=>`<div class="rule"><span class="pill ${r[1]}">${r[0]}</span><span>${r[2]}</span></div>`).join('')}
+    <div class="unl"><b>Trusted (70+):</b> In-Library Use and Borrow Book, priority seats, advance holds<br><b>Not Trusted (below 70):</b> In-Library Use only, same-day seats only</div>
+    <div class="lab" style="margin-top:20px">Recent activity</div><div class="hist">${hist.length?hist.map(h=>`<div><span>${esc(h.reason)}</span><b class="${h.delta>0?'p':'m'}">${h.delta>0?'+':'−'}${Math.abs(h.delta)}</b></div>`).join(''):'<span style="color:var(--muted)">No changes yet.</span>'}</div></div></div>`};
+}
+
+/* ================= moderator: dashboard ================= */
+function pDashboard(){
+  const tk = todayKey();
+  const upcoming = DB.bookings.filter(b=>b.status==='booked' && b.date>=tk).length;
+  const out = activeLoans().filter(l=>l.mode==='takeout').length;
+  const od = activeLoans().filter(isOverdue).length;
+  let tot = 0, n = 0; for (const s of SLOTS) for (const T of TABLES) for (const p of SEAT_POS){ tot += seatTaken(tk, slotRange(s.id), T+p) ? 1 : 0; n++; }
+  const top = [...DB.books].sort((a,b)=>b.loans-a.loans).slice(0,4);
+  return {title:'Dashboard', sub:'Live overview of seats, books and members.', html:`
+  <div class="kpis">${[[Math.round(tot/n*100)+'%','Seat occupancy today'],[upcoming,'Upcoming seat bookings'],[out,'Books borrowed'],[od,'Overdue books']].map(k=>`<div class="card kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
+  <div class="two"><div class="card"><div class="lab">Peak hours · avg visitors per hour (peak: 4 PM)</div>
+    <div class="chartbox">${[0,20,40,60,80,100,120,140,160,180].map(v=>`<div class="gl" style="bottom:${v/180*100}%"><span>${v}</span></div>`).join('')}
+      <div class="bars">${PEAK.map(p=>`<div class="bw"><div class="bb ${p[1]>=150?'pk':''}" style="height:${p[1]/180*100}%"></div><span class="v" style="bottom:calc(${p[1]/180*100}% + 4px)">${p[1]}</span></div>`).join('')}</div></div>
+    <div class="xl">${PEAK.map(p=>`<span>${p[0]}</span>`).join('')}</div></div>
+  <div class="card"><div class="lab">Top borrowed books</div>${top.map(b=>`<div class="lr"><span>${esc(b.title)}</span><span>${b.loans} loans</span></div>`).join('')}
+    <div class="lab" style="margin-top:22px">Needs attention</div>
+    ${od ? activeLoans().filter(isOverdue).map(l=>`<div class="lr"><span>${esc(memberName(l.user))} · ${esc((bookById(l.bookId)||{title:'Catalog title unavailable'}).title)}</span><span class="pill r">Overdue</span></div>`).join('') : '<span style="color:var(--muted);font-size:14px">Nothing overdue.</span>'}</div></div>`};
+}
+
+/* ================= moderator: reservations ================= */
+function pReservations(){
+  const seats = [...DB.bookings].sort((a,b)=> bKey(b).localeCompare(bKey(a)));
+  const loans = [...DB.loans].sort((a,b)=>b.created.localeCompare(a.created));
+  const seatRows = seats.map(b=>`<tr><td><b>${esc(memberName(b.user))}</b></td><td>${b.seat} · Table ${b.seat[0]}</td><td>${fmtDate(b.date)}, ${bLabel(b)}</td><td>${stPill(b.status)}</td>
+    <td>${b.status==='booked'?`<div class="acts"><button class="btn out sm" data-a="attend" data-id="${b.id}">Attended +3</button><button class="btn danger sm" data-a="noshow" data-id="${b.id}">No-show −15</button><button class="btn out sm" data-a="cancelseat" data-id="${b.id}">Cancel</button></div>`:''}</td></tr>`).join('');
+  const loanRows = loans.map(l=>{ const b = bookById(l.bookId) || {title:'Catalog title unavailable'}; const od = isOverdue(l);
+    return `<tr><td><b>${esc(memberName(l.user))}</b></td><td>${esc(b.title)}</td><td>${l.mode==='takeout'?'Borrowed · due '+fmtDate(l.due):'In-Library Use'}</td><td>${od?'<span class="pill r">Overdue</span>':stPill(l.status)}</td>
+    <td>${l.status==='reserved'?`<div class="acts"><button class="btn out sm" data-a="ret" data-late="0" data-id="${l.id}">Returned +5</button><button class="btn danger sm" data-a="ret" data-late="1" data-id="${l.id}">Late −10</button><button class="btn danger sm" data-a="dmg" data-id="${l.id}">Damaged −25</button></div>`:''}</td></tr>`; }).join('');
+  return {title:'Reservations', sub:'Check people in, record returns and manage bookings. Actions update booker credit.', html:`
+  <div class="tabs" role="tablist"><button class="${ui.resTab==='seats'?'on':''}" data-a="restab" data-t="seats">Seats (${seats.length})</button><button class="${ui.resTab==='books'?'on':''}" data-a="restab" data-t="books">Books (${loans.length})</button></div>
+  <div class="tw"><table>${ui.resTab==='seats'
+    ? `<thead><tr><th>Member</th><th>Seat</th><th>When</th><th>Status</th><th>Actions</th></tr></thead><tbody>${seatRows||'<tr><td colspan="5">No seat bookings.</td></tr>'}</tbody>`
+    : `<thead><tr><th>Member</th><th>Book</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>${loanRows||'<tr><td colspan="5">No book reservations.</td></tr>'}</tbody>`}</table></div>`};
+}
+
+/* ================= moderator: members ================= */
+function pMembers(){
+  return {title:'Members', sub:'Booker credit and activity. Adjust a score when needed.', html:`
+  <div class="tw"><table><thead><tr><th>Member</th><th>Credit</th><th>Status</th><th>Active bookings</th><th>Books out</th><th></th></tr></thead><tbody>
+  ${DB.members.map(m=>{ const t = trusted(m.credit);
+    return `<tr><td><b>${esc(m.name)}</b></td><td><span class="cbar"><i style="width:${m.credit}%;background:${t?'var(--green)':'var(--red)'}"></i></span><b>${m.credit}</b></td><td><span class="pill ${t?'g':'r'}">${t?'Trusted':'Not Trusted'}</span></td>
+    <td>${DB.bookings.filter(b=>b.user===m.id&&b.status==='booked').length}</td><td>${activeLoans().filter(l=>l.user===m.id).length}</td><td><button class="btn navy sm" data-a="adjust" data-id="${m.id}">Adjust</button></td></tr>`; }).join('')}</tbody></table></div>`};
+}
+function openAdjust(id){
+  const m = member(id);
+  modal(`<h3>Adjust credit</h3><p>${esc(m.name)} · currently ${m.credit}</p>
+    <div class="adj"><button class="btn out sm" data-m="-10">−10</button><button class="btn out sm" data-m="-5">−5</button><input id="av" type="number" min="0" max="100" value="${m.credit}" aria-label="New score"><button class="btn out sm" data-m="5">+5</button><button class="btn out sm" data-m="10">+10</button></div>
+    <div class="btns"><button class="btn out" data-m="x">Cancel</button><button class="btn gold" data-m="ok">Apply</button></div>`,
+    async (a,el,ov,close) => {
+      const inp = ov.querySelector('#av');
+      if (/^-?\d+$/.test(a)) inp.value = Math.max(0, Math.min(100, (+inp.value||0) + +a));
+      if (a==='x') close();
+      if (a==='ok'){
+        try { await adjustCredit(id,Math.round(+inp.value||0),'Adjusted by moderator',true); close(); toast(`${m.name}'s credit update was saved.`); }
+        catch(error) { reportFirebaseError(error); }
+      }
+    });
+}
+
+/* ================= moderator: inventory ================= */
+function genreChoiceMarkup(selected=[]){
+  const selectedSlugs=new Set(selected.map(genreSlug));
+  return DB.genres.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})).map(g=>`<label class="genre-choice"><input type="checkbox" name="bookGenres" value="${esc(g.name)}" ${selectedSlugs.has(g.id)?'checked':''}>${esc(g.name)}</label>`).join('')
+    || '<span class="genre-empty">No genres yet. Add or migrate genres in Manage Genres first.</span>';
+}
+const selectedGenreNames = root => [...root.querySelectorAll('input[name="bookGenres"]:checked')].map(input=>input.value);
+function canonicalGenreList(names){
+  const bySlug=new Map();
+  for(const raw of names){const name=normalizeGenreName(raw),slug=genreSlug(name);if(!name||!slug)throw new Error('Choose valid genre names.');bySlug.set(slug,name);}
+  const values=[...bySlug.values()];
+  if(!values.length)throw new Error('Select at least one genre.');
+  if(values.length>8)throw new Error('A book can have no more than eight genres.');
+  return values;
+}
+async function genreSnapshots(tx,names){
+  const refs=new Map();
+  for(const name of names)refs.set(genreSlug(name),doc(db,'genres',genreSlug(name)));
+  const snapshots=await Promise.all([...refs].map(async([slug,ref])=>[slug,await tx.get(ref)]));
+  return {refs,snapshots:new Map(snapshots)};
+}
+function requireGenreRecords(names,records){
+  for(const name of names){const record=records.get(genreSlug(name));if(!record?.exists())throw new Error(`Genre “${name}” is missing from the genre catalog. Refresh and review Manage Genres.`);if(normalizeGenreName(record.data().name)!==normalizeGenreName(name))throw new Error(`Genre “${name}” does not match its catalog record.`);if(!Number.isInteger(record.data().bookCount)||record.data().bookCount<0)throw new Error(`The usage count for “${name}” is invalid. Ask a moderator to review it.`);}
+}
+function countDelta(oldNames,newNames){
+  const oldSet=new Set(oldNames.map(genreSlug)),newSet=new Set(newNames.map(genreSlug)),delta=new Map();
+  for(const slug of oldSet)if(!newSet.has(slug))delta.set(slug,-1);
+  for(const slug of newSet)if(!oldSet.has(slug))delta.set(slug,1);
+  return delta;
+}
+function applyGenreCountChanges(tx,refs,records,delta){
+  for(const [slug,change] of delta){const snapshot=records.get(slug),ref=refs.get(slug);if(!snapshot?.exists()||!ref)throw new Error(`The genre usage record ${slug} is missing.`);const count=snapshot.data().bookCount;if(!Number.isInteger(count)||count+change<0)throw new Error(`The usage count for ${slug} is inconsistent.`);tx.update(ref,{bookCount:count+change});}
+}
+function pInventory(){
+  const nextN = Math.max(0, ...DB.books.map(b => b.n||0)) + 1;
+  return {title:'Inventory', sub:'Manage catalog records, copies and cover images.', html:`
+  <div class="card coverhint"><span style="font-size:22px" aria-hidden="true">🖼️</span><div><b>Book cover images.</b> Save each cover as a PNG named <code>book1.png</code>, <code>book2.png</code> and so on, in the same folder as this HTML file, and it appears automatically. Use the "Cover file" column below to see which number belongs to which book. The next book you add will use <code>book${nextN}.png</code>. A book without an image shows a letter cover.</div></div>
+  <form class="card" id="addf" style="margin-bottom:20px"><div class="lab">Add a book</div><div class="addf">
+    <div class="fld"><label for="bt">Title</label><input id="bt" required></div><div class="fld"><label for="ba">Author</label><input id="ba" required></div>
+    <div class="fld"><label for="bc">Copies</label><input id="bc" type="number" min="1" max="20" value="1"></div><button class="btn gold" type="submit">Add</button>
+    <div class="fld" style="grid-column:1/-1"><span class="lab">Genres</span><div class="genre-select">${genreChoiceMarkup()}</div></div>
+    <div class="fld" style="grid-column:1/-1"><label for="bd">Description (optional)</label><input id="bd" maxlength="400" placeholder="A short summary readers will see when they open the book"></div></div></form>
+  <div class="tw"><table><thead><tr><th>Title</th><th>Cover file</th><th>Author</th><th>Genres</th><th>Shelf</th><th>Copies</th><th>Available</th><th>Actions</th></tr></thead><tbody>
+  ${DB.books.map(b=>{ const av = availCopies(b), inUse = activeLoans().some(l=>l.bookId===b.id);
+    return `<tr><td><div class="tcell">${coverHtml(b,'xs')}<button class="ttl" data-a="detail" data-id="${b.id}">${esc(b.title)}</button></div></td><td><code>book${b.n}.png</code></td><td>${esc(b.author)}</td><td>${genreTags(b)}</td><td>${esc(b.shelf)}</td><td>${b.copies}</td><td><span class="pill ${av>0?'g':'c'}">${av}</span></td><td><div class="genre-actions"><button class="btn navy sm" data-a="editbook" data-id="${b.id}">Edit</button><button class="btn danger sm" data-a="rmbook" data-id="${b.id}" ${inUse?'disabled title="Has active reservations"':''}>Remove</button></div></td></tr>`; }).join('')}</tbody></table></div>`};
+}
+
+async function addBookRecord(book,genres){
+  const bookRef = doc(collection(db,'books'));
+  const nextN = Math.max(0,...DB.books.map(item => item.n||0))+1;
+  book.id = bookRef.id; book.n = nextN; book.activeLoanCount=0;book.genres=canonicalGenreList(genres);
+  await runTransaction(db,async tx=>{
+    const existing=await tx.get(bookRef);if(existing.exists())throw new Error('The generated book ID already exists. Try again.');
+    const {refs,snapshots}=await genreSnapshots(tx,book.genres);requireGenreRecords(book.genres,snapshots);
+    for(const name of book.genres){const slug=genreSlug(name);tx.update(refs.get(slug),{bookCount:snapshots.get(slug).data().bookCount+1});}
+    tx.set(bookRef,book);
+  });
+  toast(`Added “${book.title}”. Cover file: book${book.n}.png`);
+}
+function openBookEditor(id){
+  const book=bookById(id);if(!book)return;
+  const close=modal(`<h3>Edit book</h3><p class="sub">Update catalog details and genre assignments.</p><form id="editBookForm"><div class="fld"><label for="eb-title">Title</label><input id="eb-title" maxlength="160" value="${esc(book.title)}" required></div><div class="fld"><label for="eb-author">Author</label><input id="eb-author" maxlength="120" value="${esc(book.author)}" required></div><div class="fld"><label for="eb-copies">Copies</label><input id="eb-copies" type="number" min="1" max="20" value="${book.copies}" required></div><div class="fld"><span class="lab">Genres</span><div class="genre-select">${genreChoiceMarkup(genresForBook(book))}</div></div><div class="fld"><label for="eb-desc">Description</label><textarea id="eb-desc" maxlength="400">${esc(book.desc||'')}</textarea></div><div class="btns"><button class="btn out" type="button" data-m="close">Cancel</button><button class="btn gold" type="submit">Save changes</button></div></form>`,(action,button,ov,closeDialog)=>{if(action==='close')closeDialog();},'wide');
+  const form=document.querySelector('.ov:last-child #editBookForm');
+  form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity())return;const genres=selectedGenreNames(form);void editBookRecord(id,{title:$('#eb-title').value.trim(),author:$('#eb-author').value.trim(),copies:Math.max(1,Math.min(20,+$('#eb-copies').value||1)),desc:$('#eb-desc').value.trim(),genres}).then(()=>{close();toast('Book updated.');keep();}).catch(reportFirebaseError);});
+}
+async function editBookRecord(id,changes){
+  const bookRef=doc(db,'books',id),newGenres=canonicalGenreList(changes.genres);
+  await runTransaction(db,async tx=>{
+    const snapshot=await tx.get(bookRef);if(!snapshot.exists())throw new Error('Book record not found.');
+    const current=snapshot.data(),oldGenres=genresForBook(current);
+    if(!Number.isInteger(current.activeLoanCount)||current.activeLoanCount<0||changes.copies<current.activeLoanCount)throw new Error('Copies cannot be set below the active loan count.');
+    const allNames=[...oldGenres,...newGenres],{refs,snapshots}=await genreSnapshots(tx,allNames);
+    requireGenreRecords(newGenres,snapshots);
+    for(const name of oldGenres)if(!snapshots.get(genreSlug(name))?.exists())throw new Error(`The current genre “${name}” is missing. Review the genre migration first.`);
+    applyGenreCountChanges(tx,refs,snapshots,countDelta(oldGenres,newGenres));
+    tx.update(bookRef,{title:changes.title,author:changes.author,copies:changes.copies,availableNow:changes.copies-current.activeLoanCount,genres:newGenres,desc:changes.desc});
+  });
+}
+async function removeBookRecord(id){
+  const bookRef = doc(db,'books',id);
+  await runTransaction(db,async tx => {
+    const snapshot = await tx.get(bookRef);
+    if (!snapshot.exists()) throw new Error('Book record not found.');
+    const book=snapshot.data();
+    if (!Number.isInteger(book.activeLoanCount) || book.activeLoanCount < 0 || !Number.isInteger(book.availableNow) || book.availableNow !== book.copies-book.activeLoanCount) throw new Error('Book loan counter is missing or inconsistent. Ask a moderator to review this record.');
+    if (book.activeLoanCount > 0) throw new Error('This book has active reservations.');
+    const assigned=genresForBook(book),{refs,snapshots}=await genreSnapshots(tx,assigned);
+    for(const name of assigned)if(!snapshots.get(genreSlug(name))?.exists())throw new Error(`The current genre “${name}” is missing. Review the genre migration first.`);
+    applyGenreCountChanges(tx,refs,snapshots,new Map(assigned.map(name=>[genreSlug(name),-1])));
+    tx.delete(bookRef);
+  });
+}
+
+function pGenres(){
+  const rows=DB.genres.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+  return {title:'Genres',sub:'Manage the shared genres used by the book catalog.',html:`<form class="card" id="genreForm" style="margin-bottom:20px"><div class="lab">Add a genre</div><div class="addf"><div class="fld"><label for="genreName">Genre name</label><input id="genreName" maxlength="40" placeholder="e.g. Mystery" required></div><button class="btn gold" type="submit">Add genre</button></div><p class="fine">Genre names are normalized to a consistent ID, so capitalization or extra spaces will not create duplicates.</p></form><div class="card"><div class="lab">Available genres</div>${rows.length?`<div class="tw"><table><thead><tr><th>Genre</th><th>Books using it</th><th>Actions</th></tr></thead><tbody>${rows.map(g=>`<tr><td><span class="genre-tag">${esc(g.name)}</span></td><td>${Number(g.bookCount)||0}</td><td><div class="genre-actions"><button class="btn navy sm" data-a="renamegenre" data-id="${esc(g.id)}">Rename</button><button class="btn danger sm" data-a="rmgenre" data-id="${esc(g.id)}" ${Number(g.bookCount)>0?'disabled title="Reassign this genre from all books before deleting it"':''}>Delete</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="genre-empty">No genre documents exist yet. Run the read-only genre migration review to prepare the existing catalog.</p>'}</div>`};
+}
+
+async function addGenreRecord(rawName){
+  const name=normalizeGenreName(rawName),slug=genreSlug(name);if(!name||!slug)throw new Error('Enter a genre name containing letters or numbers.');
+  const booksSnapshot=await getDocs(collection(db,'books'));if(booksSnapshot.size>450)throw new Error('Too many books for a safe single-transaction genre count. Ask an administrator to review the operation.');
+  const refs=booksSnapshot.docs.map(s=>doc(db,'books',s.id)),genreRef=doc(db,'genres',slug);
+  await runTransaction(db,async tx=>{
+    const [genreSnapshot,...bookSnapshots]=await Promise.all([tx.get(genreRef),...refs.map(ref=>tx.get(ref))]);
+    if(genreSnapshot.exists())throw new Error(`A genre with the ID “${slug}” already exists.`);
+    const count=bookSnapshots.filter(s=>s.exists()&&genresForBook(s.data()).some(g=>genreSlug(g)===slug)).length;
+    tx.set(genreRef,{id:slug,name,bookCount:count});
+  });
+  toast(`Added genre “${name}”.`);
+}
+function openGenreRename(id){
+  const genre=DB.genres.find(g=>g.id===id);if(!genre)return;
+  const close=modal(`<h3>Rename genre</h3><p class="sub">Books assigned to this genre will be updated together.</p><form id="renameGenreForm"><div class="fld"><label for="renameGenreName">Genre name</label><input id="renameGenreName" maxlength="40" value="${esc(genre.name)}" required></div><div class="btns"><button class="btn out" type="button" data-m="close">Cancel</button><button class="btn gold" type="submit">Save name</button></div></form>`,(action,button,ov,closeDialog)=>{if(action==='close')closeDialog();});
+  const form=document.querySelector('.ov:last-child #renameGenreForm');
+  form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity())return;void renameGenreRecord(id,$('#renameGenreName').value).then(()=>{close();keep();}).catch(reportFirebaseError);});
+}
+async function renameGenreRecord(id,raw){
+  const oldGenre=DB.genres.find(g=>g.id===id);if(!oldGenre)return;
+  const newName=normalizeGenreName(raw),newSlug=genreSlug(newName);if(!newName||!newSlug)throw new Error('Enter a genre name containing letters or numbers.');
+  const querySnapshot=await getDocs(collection(db,'books'));if(querySnapshot.size>450)throw new Error('This catalog is too large for a safe atomic rename. No changes were made.');
+  const bookRefs=querySnapshot.docs.map(s=>doc(db,'books',s.id)),oldRef=doc(db,'genres',id),newRef=doc(db,'genres',newSlug);
+  await runTransaction(db,async tx=>{
+    const [oldSnapshot,newSnapshot,...bookSnapshots]=await Promise.all([tx.get(oldRef),tx.get(newRef),...bookRefs.map(ref=>tx.get(ref))]);
+    if(!oldSnapshot.exists())throw new Error('The genre was removed. Refresh and try again.');
+    if(newSlug!==id&&newSnapshot.exists())throw new Error(`A genre with the ID “${newSlug}” already exists.`);
+    const oldNames=bookSnapshots.filter(s=>s.exists()&&genresForBook(s.data()).some(g=>genreSlug(g)===id));
+    const oldCount=oldNames.length;
+    if(oldSnapshot.data().bookCount!==oldCount)throw new Error('The genre usage count differs from the books. No changes were made; review the migration and catalog data.');
+    const updated=[];
+    bookSnapshots.forEach((s,index)=>{if(!s.exists())return;const current=genresForBook(s.data());if(!current.some(g=>genreSlug(g)===id))return;const mapped=[...new Map(current.map(g=>{const value=genreSlug(g)===id?newName:g;return [genreSlug(value),value]})).values()];updated.push({ref:bookRefs[index],genres:mapped});});
+    if(updated.length+2>500)throw new Error('This genre has too many books for one atomic rename. No changes were made.');
+    if(newSlug===id){for(const item of updated)tx.update(item.ref,{genres:item.genres});tx.update(oldRef,{name:newName});}
+    else {tx.set(newRef,{id:newSlug,name:newName,bookCount:oldCount});for(const item of updated)tx.update(item.ref,{genres:item.genres});tx.delete(oldRef);}
+  });
+  toast(`Renamed genre to “${newName}”.`);
+}
+async function deleteGenreRecord(id){
+  const genreRef=doc(db,'genres',id);
+  await runTransaction(db,async tx=>{const snapshot=await tx.get(genreRef);if(!snapshot.exists())throw new Error('Genre not found.');if(snapshot.data().bookCount!==0)throw new Error('This genre is assigned to one or more books. Reassign it before deleting.');tx.delete(genreRef);});
+  toast('Genre deleted.');
+}
+
+/* ================= router ================= */
+const PAGES = {books:pBooks, seats:pSeats, mine:pMine, credit:pCredit, dashboard:pDashboard, reservations:pReservations, members:pMembers, inventory:pInventory, genres:pGenres};
+function route(){ return location.hash.replace(/^#\/?/,'').split('/')[0]; }
+function render(){
+  const app = $('#app');
+  if (!session){
+    if (route()) history.replaceState(null,'','#/');
+    app.innerHTML = vLogin();
+
+    otp = null;
+    if ($('#lf')) $('#lf').addEventListener('submit', onLogin);
+    if ($('#reset-form')) $('#reset-form').addEventListener('submit', e => { void submitAuth(e, resetPassword); });
+    app.querySelector('form').addEventListener('input', e => {
+      if (!['lid','remail'].includes(e.target.id) || !otp) return;
+      otp = null;
+      app.querySelector('.otp-stage').hidden = true;
+    });
+    if ($('#rf')) {
+      $('#rf').addEventListener('submit', onRegister);
+      $('#rf').addEventListener('input', e => { if (['rname','ruser','remail','rpw','rcpw','rterms'].includes(e.target.id)) setRegistrationError(e.target.id,''); });
+    }
+    return;
+  }
+  if (!dataReady){ app.innerHTML = '<main class="main"><div class="card">Connecting to your library data…</div></main>'; return; }
+  const allowed = NAV[session.role].map(n=>n[0]);
+  let r = route();
+  if (!allowed.includes(r)){ r = allowed[0]; history.replaceState(null,'','#/'+r); }
+  if (r==='seats' && ui.date==null) initSeat();
+  app.innerHTML = shell(PAGES[r](), r);
+  maybeOpenTutorial();
+  if (r==='seats' && ui.custom){
+    $('#cs').addEventListener('change', e => {
+      const old = ui.start && ui.end ? toMin(ui.end) - toMin(ui.start) : 120; ui.start = e.target.value; ui.seat = null;
+      if (ui.start && (!ui.end || toMin(ui.end) <= toMin(ui.start))) ui.end = fromMin(Math.min(CLOSE, toMin(ui.start) + (old>=30 && old<=240 ? old : 120)));
+      keep();
+    });
+    $('#ce').addEventListener('change', e => { ui.end = e.target.value; ui.seat = null; keep(); });
+  }
+  if (r==='books') {
+    $('#q').addEventListener('input', e => { ui.q = e.target.value; $('#list').innerHTML = listHtml(); });
+    $('#bookSort').addEventListener('change', e => { ui.bookSort = e.target.value; $('#list').innerHTML = listHtml(); });
+  }
+  if (r==='inventory') $('#addf').addEventListener('submit', e => {
+    e.preventDefault();
+    const t = $('#bt').value.trim(), a = $('#ba').value.trim(); if (!t || !a) return toast('Title and author are required.');
+    const genres = selectedGenreNames(e.currentTarget), c = Math.max(1, Math.min(20, +$('#bc').value||1));
+    if(!genres.length)return toast('Select at least one genre.');
+    const id = 'pending-'+Date.now();
+    const book = {id,n:0,addedAt:Date.now(),title:t,author:a,shelf:(genres.some(g=>genreSlug(g)==='fiction')?'F-':'N-')+pad(20+DB.books.length),copies:c,out:0,loans:0,availableNow:c,desc:$('#bd').value.trim() || 'No description has been added for this title yet.',stats:genStats(id)};
+    void addBookRecord(book,genres).then(render).catch(reportFirebaseError);
+  });
+  if(r==='genres')$('#genreForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#genreName'),name=input.value;void addGenreRecord(name).then(()=>{input.value='';}).catch(reportFirebaseError);});
+}
+function confirmSignOut(){
+  if (signOutInProgress) return;
+  modal(`<h3>Are you sure you want to sign out?</h3>
+    <p>You'll need to sign in again to access your library account.</p>
+    <div class="btns"><button class="btn out" type="button" data-m="cancel">Cancel</button><button class="btn danger" type="button" data-m="signout">Yes, Sign Out</button></div>`,
+    async (action, button, ov, close) => {
+      if (action==='cancel') return close();
+      if (action!=='signout' || signOutInProgress) return;
+      signOutInProgress=true;
+      button.disabled=true;
+      button.textContent='Signing Out…';
+      try {
+        await signOut(auth);
+        signOutInProgress=false;
+        ui.date=null;
+        history.replaceState(null,'','#/');
+        close();
+        toast('Signed out');
+      } catch(error) {
+        signOutInProgress=false;
+        button.disabled=false;
+        button.textContent='Yes, Sign Out';
+        reportFirebaseError(error);
+      }
+    });
+}
+const keep = () => { const y = scrollY; render(); scrollTo(0,y); };
+addEventListener('hashchange', () => { if (!session && $('#lf')) return; render(); scrollTo(0,0); });
+
+/* ================= actions ================= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id, me = session && member(session.id);
+  switch(a){
+    case 'authmode': if (authBusy) break; authMode = el.dataset.mode==='register' && authRole==='student'?'register':el.dataset.mode==='reset'?'reset':'login'; render(); break;
+    case 'authrole': if (authBusy) break; authRole = el.dataset.role==='moderator'?'moderator':'student'; authMode='login'; render(); break;
+    case 'toggle-password': { const pw=$('#'+(el.dataset.target||'lpw')); if (pw){ const show=pw.type==='password'; pw.type=show?'text':'password'; el.setAttribute('aria-label',show?'Hide password':'Show password'); el.setAttribute('title',show?'Hide password':'Show password'); el.setAttribute('aria-pressed',String(show)); el.innerHTML=passwordEye(show); pw.focus(); } break; }
+    case 'nav': location.hash = '#/' + el.dataset.r; break;
+    case 'tutorial': openTutorial(); break;
+    case 'signout': confirmSignOut(); break;
+    case 'bookfilter': if(el.dataset.kind==='availability')ui.availableOnly=!ui.availableOnly;else if(el.dataset.kind==='genre')ui.genreFilter=el.dataset.value||'';keep();break;
+    case 'reserve': openReserve(id); break;
+    case 'detail': openBook(id); break;
+    case 'date': ui.date = el.dataset.k; if (slotPast(ui.date, ui.slot)) ui.slot = Math.max(0, firstOpenSlot(ui.date)); ui.seat = null; keep(); break;
+    case 'calm': { const c = ui.cal, d = new Date(c.y, c.m + +el.dataset.d, 1); ui.cal = {y:d.getFullYear(), m:d.getMonth()}; keep(); break; }
+    case 'slot': ui.slot = +el.dataset.i; ui.custom = false; ui.seat = null; keep(); break;
+    case 'custom':
+      ui.custom = !ui.custom; ui.seat = null;
+      if (ui.custom){
+        let a = SLOTS[ui.slot].h*60; if (ui.date===todayKey() && a < nowMin()) a = Math.min(CLOSE-30, Math.ceil(nowMin()/15)*15);
+        ui.start = fromMin(a); ui.end = fromMin(Math.min(CLOSE, a+120));
+      } else if (slotPast(ui.date, ui.slot)) ui.slot = Math.max(0, firstOpenSlot(ui.date));
+      keep(); break;
+    case 'dur': if (ui.start){ ui.end = fromMin(Math.min(CLOSE, toMin(ui.start) + +el.dataset.h*60)); ui.seat = null; keep(); } break;
+    case 'pwd': ui.pwdOnly = !ui.pwdOnly; if (ui.pwdOnly && ui.seat && !PWD_SEATS.includes(ui.seat)) ui.seat = null; keep(); break;
+    case 'seat': ui.seat = ui.seat===id ? null : id; keep(); break;
+    case 'confirmseat': confirmSeat(); break;
+    case 'ics': ics(DB.bookings.find(b=>b.id===id)); toast('Calendar file downloaded'); break;
+    case 'cancelseat': void cancelSeatBooking(id).then(()=>{toast('Seat reservation cancelled');keep();}).catch(reportFirebaseError); break;
+    case 'cancelloan': void cancelBookLoan(id).then(()=>{toast('Book reservation cancelled');keep();}).catch(reportFirebaseError); break;
+    case 'restab': ui.resTab = el.dataset.t; keep(); break;
+    case 'attend': void recordSeatOutcome(id,'attended').then(()=>{toast('Attendance recorded and credit updated.');keep();}).catch(reportFirebaseError); break;
+    case 'noshow': void recordSeatOutcome(id,'noshow').then(()=>{toast('No-show recorded and credit updated.');keep();}).catch(reportFirebaseError); break;
+    case 'ret': void recordLoanOutcome(id,'returned',el.dataset.late==='1').then(()=>{toast('Book return recorded and credit updated.');keep();}).catch(reportFirebaseError); break;
+    case 'dmg': void recordLoanOutcome(id,'damaged').then(()=>{toast('Damage recorded and credit updated.');keep();}).catch(reportFirebaseError); break;
+    case 'adjust': openAdjust(id); break;
+    case 'rmbook': { const b = bookById(id); void removeBookRecord(id).then(()=>{toast(`Removed “${b.title}”`);keep();}).catch(reportFirebaseError); break; }
+    case 'editbook': openBookEditor(id); break;
+    case 'renamegenre': openGenreRename(id); break;
+    case 'rmgenre': void deleteGenreRecord(id).then(keep).catch(reportFirebaseError); break;
+  }
+});
+
+render();
+</script>
+</body>
+</html>

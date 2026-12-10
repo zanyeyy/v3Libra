@@ -1,0 +1,463 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile(uid) {
+      return get(/databases/$(database)/documents/profiles/$(uid)).data;
+    }
+    function isModerator() {
+      return signedIn() && profile(request.auth.uid).role == 'moderator';
+    }
+    function isStudent() {
+      return signedIn() && profile(request.auth.uid).role == 'student';
+    }
+    function owns(userId) { return signedIn() && userId == request.auth.uid; }
+    function validGenreName(name) {
+      return name is string
+        && name.size() > 0 && name.size() <= 40
+        && name.matches('.*\\S.*');
+    }
+    function validGenreList(genres) {
+      return genres is list
+        && genres.size() > 0 && genres.size() <= 8
+        && validGenreName(genres[0])
+        && (genres.size() < 2 || validGenreName(genres[1]))
+        && (genres.size() < 3 || validGenreName(genres[2]))
+        && (genres.size() < 4 || validGenreName(genres[3]))
+        && (genres.size() < 5 || validGenreName(genres[4]))
+        && (genres.size() < 6 || validGenreName(genres[5]))
+        && (genres.size() < 7 || validGenreName(genres[6]))
+        && (genres.size() < 8 || validGenreName(genres[7]));
+    }
+    function profileAfter(uid) {
+      return getAfter(/databases/$(database)/documents/profiles/$(uid)).data;
+    }
+    function memberAfter(uid) {
+      return getAfter(/databases/$(database)/documents/members/$(uid)).data;
+    }
+    function bookingAfter(bookingId) {
+      return getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
+    }
+    function copyLockExistsAfter(lockId) {
+      return existsAfter(/databases/$(database)/documents/copyLocks/$(lockId));
+    }
+    function lockMinuteIsBooked(booking, minute) {
+      let startMinute = booking.keys().hasAny(['slot']) ? 540 + booking.slot * 120 : booking.start;
+      let endMinute = booking.keys().hasAny(['slot']) ? startMinute + 120 : booking.end;
+      return minute is int && minute % 15 == 0 && minute >= startMinute && minute < endMinute;
+    }
+    function bookingStart(booking) {
+      return booking.keys().hasAny(['slot']) ? 540 + booking.slot * 120 : booking.start;
+    }
+    function bookingEnd(booking) {
+      return booking.keys().hasAny(['slot']) ? bookingStart(booking) + 120 : booking.end;
+    }
+    function bookingBucket(booking, index) {
+      let startMinute = bookingStart(booking);
+      return startMinute - (startMinute % 30) + index * 30;
+    }
+    function bookingLockCount(booking) {
+      let firstBucket = bookingBucket(booking, 0);
+      return int((bookingEnd(booking) - firstBucket + 29) / 30);
+    }
+    function expectedLockId(booking, index) {
+      return booking.date + '_' + string(bookingBucket(booking,index));
+    }
+    function lockMatchesBooking(booking, index) {
+      return booking.lockIds[index] == expectedLockId(booking,index);
+    }
+    function seatLockListValid(booking) {
+      let count = booking.lockIds.size();
+      return count == bookingLockCount(booking)
+        && count > 0 && count <= 9
+        && lockMatchesBooking(booking,0)
+        && (count < 2 || lockMatchesBooking(booking,1))
+        && (count < 3 || lockMatchesBooking(booking,2))
+        && (count < 4 || lockMatchesBooking(booking,3))
+        && (count < 5 || lockMatchesBooking(booking,4))
+        && (count < 6 || lockMatchesBooking(booking,5))
+        && (count < 7 || lockMatchesBooking(booking,6))
+        && (count < 8 || lockMatchesBooking(booking,7))
+        && (count < 9 || lockMatchesBooking(booking,8));
+    }
+    function manifestLockMatches(booking, index) {
+      let lockId = booking.lockIds[index];
+      let lock = getAfter(/databases/$(database)/documents/seatLocks/$(lockId)).data;
+      return lock.lastMutation.bookingId == booking.id
+        && lock.lastMutation.action == 'reserve';
+    }
+    function manifestLocksValid(booking) {
+      let count = booking.lockIds.size();
+      return count > 0 && count <= 9
+        && manifestLockMatches(booking,0)
+        && (count < 2 || manifestLockMatches(booking,1))
+        && (count < 3 || manifestLockMatches(booking,2))
+        && (count < 4 || manifestLockMatches(booking,3))
+        && (count < 5 || manifestLockMatches(booking,4))
+        && (count < 6 || manifestLockMatches(booking,5))
+        && (count < 7 || manifestLockMatches(booking,6))
+        && (count < 8 || manifestLockMatches(booking,7))
+        && (count < 9 || manifestLockMatches(booking,8));
+    }
+    function manifestCreateValid(manifestId) {
+      let booking = bookingAfter(manifestId);
+      return request.resource.data.keys().hasOnly(['id','bookingId'])
+        && request.resource.data.id == manifestId
+        && request.resource.data.bookingId == manifestId
+        && booking.user == request.auth.uid
+        && booking.status == 'booked'
+        && manifestLocksValid(booking);
+    }
+    function bookingLockReleased(booking, index) {
+      let lockId = expectedLockId(booking,index);
+      let lock = getAfter(/databases/$(database)/documents/seatLocks/$(lockId)).data;
+      return booking.lockIds[index] == lockId
+        && lock.lastMutation.bookingId == booking.id
+        && lock.lastMutation.seat == booking.seat
+        && lock.lastMutation.studentKey == booking.studentKey
+        && lock.lastMutation.action == 'release';
+    }
+    function allBookingLocksReleased(booking) {
+      let count = booking.lockIds.size();
+      return bookingLockReleased(booking,0)
+        && (count < 2 || bookingLockReleased(booking,1))
+        && (count < 3 || bookingLockReleased(booking,2))
+        && (count < 4 || bookingLockReleased(booking,3))
+        && (count < 5 || bookingLockReleased(booking,4))
+        && (count < 6 || bookingLockReleased(booking,5))
+        && (count < 7 || bookingLockReleased(booking,6))
+        && (count < 8 || bookingLockReleased(booking,7))
+        && (count < 9 || bookingLockReleased(booking,8));
+    }
+    function lockSlotMutationValid(oldSeat, newSeat, oldStudent, newStudent, booking, action, minute) {
+      let occupied = lockMinuteIsBooked(booking,minute);
+      return action == 'reserve'
+        ? (occupied
+          ? newSeat == booking.id && newStudent == booking.id
+            && ((oldSeat == null && oldStudent == null) || (oldSeat == booking.id && oldStudent == booking.id))
+          : oldSeat == newSeat && oldStudent == newStudent)
+        : action == 'release'
+          ? (occupied
+            ? oldSeat == booking.id && oldStudent == booking.id && newSeat == null && newStudent == null
+            : oldSeat == newSeat && oldStudent == newStudent)
+          : false;
+    }
+    function lockMutationValid(lockId) {
+      let mutation = request.resource.data.lastMutation;
+      let booking = bookingAfter(mutation.bookingId);
+      return mutation.keys().hasOnly(['bookingId','seat','studentKey','action'])
+        && mutation.seat == booking.seat
+        && mutation.studentKey == booking.studentKey
+        && ((mutation.action == 'reserve'
+            && isStudent()
+            && booking.user == request.auth.uid
+            && booking.status == 'booked')
+          || (mutation.action == 'release'
+            && ((isStudent()
+                && booking.user == request.auth.uid
+                && booking.status == 'cancelled')
+              || (isModerator() && booking.status in ['cancelled','noshow']))))
+        && booking.lockIds.hasAny([lockId])
+        && booking.date + '_' + string(resource.data.bucket) == lockId
+        && request.resource.data.seats0.diff(resource.data.seats0).affectedKeys().hasOnly([booking.seat])
+        && request.resource.data.seats1.diff(resource.data.seats1).affectedKeys().hasOnly([booking.seat])
+        && request.resource.data.students0.diff(resource.data.students0).affectedKeys().hasOnly([booking.studentKey])
+        && request.resource.data.students1.diff(resource.data.students1).affectedKeys().hasOnly([booking.studentKey])
+        && lockSlotMutationValid(resource.data.seats0.get(booking.seat,null),request.resource.data.seats0.get(booking.seat,null),resource.data.students0.get(booking.studentKey,null),request.resource.data.students0.get(booking.studentKey,null),booking,mutation.action,resource.data.bucket)
+        && lockSlotMutationValid(resource.data.seats1.get(booking.seat,null),request.resource.data.seats1.get(booking.seat,null),resource.data.students1.get(booking.studentKey,null),request.resource.data.students1.get(booking.studentKey,null),booking,mutation.action,resource.data.bucket + 15);
+    }
+    function newLockValid(lockId) {
+      let mutation = request.resource.data.lastMutation;
+      let booking = bookingAfter(mutation.bookingId);
+      let bucket = request.resource.data.bucket;
+      return mutation.keys().hasOnly(['bookingId','seat','studentKey','action'])
+        && mutation.action == 'reserve'
+        && booking.user == request.auth.uid
+        && booking.status == 'booked'
+        && booking.lockIds.hasAny([lockId])
+        && lockId == booking.date + '_' + string(bucket)
+        && request.resource.data.id == lockId
+        && request.resource.data.date == booking.date
+        && request.resource.data.seats0.keys().hasOnly([booking.seat])
+        && request.resource.data.seats1.keys().hasOnly([booking.seat])
+        && request.resource.data.students0.keys().hasOnly([booking.studentKey])
+        && request.resource.data.students1.keys().hasOnly([booking.studentKey])
+        && (lockMinuteIsBooked(booking,bucket)
+          ? request.resource.data.seats0.get(booking.seat,null) == booking.id && request.resource.data.students0.get(booking.studentKey,null) == booking.id
+          : request.resource.data.seats0.get(booking.seat,null) == null && request.resource.data.students0.get(booking.studentKey,null) == null)
+        && (lockMinuteIsBooked(booking,bucket + 15)
+          ? request.resource.data.seats1.get(booking.seat,null) == booking.id && request.resource.data.students1.get(booking.studentKey,null) == booking.id
+          : request.resource.data.seats1.get(booking.seat,null) == null && request.resource.data.students1.get(booking.studentKey,null) == null);
+    }
+
+    match /profiles/{uid} {
+      allow get: if signedIn() && (uid == request.auth.uid || isModerator());
+      allow list: if false;
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly(['uid','memberId','name','username','role','seatLockKey','email'])
+        && request.resource.data.keys().hasAll(['uid','memberId','name','username','role','seatLockKey'])
+        && request.resource.data.uid == uid
+        && request.resource.data.memberId == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.seatLockKey is string
+        && request.resource.data.seatLockKey.size() >= 32
+        && request.resource.data.username is string
+
+        && (('email' in request.resource.data
+            && request.resource.data.email is string
+            && request.auth.token.email == request.resource.data.email
+            && !request.resource.data.email.matches('.*@libratech-b27e[.]firebaseapp[.]com'))
+          || (!('email' in request.resource.data)
+            && request.auth.token.email == request.resource.data.username + '@libratech-b27e.firebaseapp.com'))
+        && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
+        && existsAfter(/databases/$(database)/documents/members/$(uid))
+        && memberAfter(uid).id == uid;
+      allow update, delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if owns(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid is string
+        && existsAfter(/databases/$(database)/documents/profiles/$(request.resource.data.uid))
+        && profileAfter(request.resource.data.uid).username == username
+        && profileAfter(request.resource.data.uid).role == 'student';
+      allow update, delete: if false;
+    }
+
+    match /members/{memberId} {
+      allow get, list: if isModerator() || owns(memberId);
+      allow create: if owns(memberId)
+        && request.resource.data.id == memberId
+        && request.resource.data.name is string
+        && request.resource.data.credit == 75
+        && existsAfter(/databases/$(database)/documents/profiles/$(memberId))
+        && profileAfter(memberId).role == 'student'
+        && profileAfter(memberId).name == request.resource.data.name;
+      allow update: if isModerator();
+      allow delete: if isModerator();
+    }
+
+    match /genres/{genreId} {
+      allow get, list: if signedIn();
+      allow create: if isModerator()
+        && request.resource.data.keys().hasOnly(['id','name','bookCount'])
+        && request.resource.data.id == genreId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.name.matches('.*\\S.*')
+        && request.resource.data.bookCount is int
+        && request.resource.data.bookCount >= 0;
+      allow update: if isModerator()
+        && request.resource.data.keys().hasOnly(['id','name','bookCount'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.name.matches('.*\\S.*')
+        && request.resource.data.bookCount is int
+        && request.resource.data.bookCount >= 0;
+      allow delete: if isModerator()
+        && resource.data.bookCount is int
+        && resource.data.bookCount == 0;
+    }
+
+    match /books/{bookId} {
+      allow get, list: if signedIn();
+      allow create: if isModerator()
+        && request.resource.data.copies is int
+        && request.resource.data.copies > 0
+        && request.resource.data.activeLoanCount is int
+        && request.resource.data.activeLoanCount == 0
+        && request.resource.data.availableNow is int
+        && request.resource.data.availableNow == request.resource.data.copies
+        && validGenreList(request.resource.data.genres);
+      allow delete: if isModerator()
+        && resource.data.activeLoanCount is int
+        && resource.data.activeLoanCount == 0
+        && resource.data.availableNow == resource.data.copies;
+      allow update: if (isModerator()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['genres']) || validGenreList(request.resource.data.genres))
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeLoanCount'])
+        && request.resource.data.activeLoanCount >= 0
+        && request.resource.data.activeLoanCount <= request.resource.data.copies
+        && request.resource.data.availableNow == request.resource.data.copies - request.resource.data.activeLoanCount)
+        || (isStudent()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loans','availableNow','activeLoanCount','lastLoanId'])
+          && request.resource.data.loans == resource.data.loans + 1
+          && request.resource.data.activeLoanCount == resource.data.activeLoanCount + 1
+          && request.resource.data.activeLoanCount <= resource.data.copies
+          && request.resource.data.availableNow == request.resource.data.copies - request.resource.data.activeLoanCount
+          && request.resource.data.availableNow == resource.data.availableNow - 1
+          && request.resource.data.availableNow >= 0
+          && resource.data.availableNow > 0
+          && existsAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId))
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.bookId == bookId
+          && (getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.user == request.auth.uid || isModerator())
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.status == 'reserved')
+        || ((isStudent() || isModerator())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loans','availableNow','activeLoanCount','lastLoanId'])
+          && request.resource.data.loans == resource.data.loans - 1
+          && request.resource.data.activeLoanCount == resource.data.activeLoanCount - 1
+          && resource.data.activeLoanCount > 0
+          && request.resource.data.activeLoanCount >= 0
+          && request.resource.data.activeLoanCount <= request.resource.data.copies
+          && request.resource.data.availableNow == request.resource.data.copies - request.resource.data.activeLoanCount
+          && request.resource.data.availableNow == resource.data.availableNow + 1
+          && request.resource.data.availableNow <= resource.data.copies
+          && existsAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId))
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.bookId == bookId
+          && (getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.user == request.auth.uid || isModerator())
+          && get(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.status == 'reserved'
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.status == 'cancelled'
+          && !copyLockExistsAfter(getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.copyLockId))
+        || (isModerator()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availableNow','activeLoanCount','lastLoanId'])
+          && request.resource.data.availableNow == resource.data.availableNow + 1
+          && request.resource.data.activeLoanCount == resource.data.activeLoanCount - 1
+          && resource.data.activeLoanCount > 0
+          && request.resource.data.activeLoanCount >= 0
+          && request.resource.data.activeLoanCount <= request.resource.data.copies
+          && request.resource.data.availableNow == request.resource.data.copies - request.resource.data.activeLoanCount
+          && request.resource.data.availableNow <= resource.data.copies
+          && existsAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId))
+          && get(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.status == 'reserved'
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.status == 'returned'
+          && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.bookId == bookId
+          && !copyLockExistsAfter(getAfter(/databases/$(database)/documents/loans/$(request.resource.data.lastLoanId)).data.copyLockId));
+    }
+
+    match /loans/{loanId} {
+      allow get, list: if isModerator() || (signedIn() && resource.data.user == request.auth.uid);
+      allow create: if isStudent()
+        && request.resource.data.id == loanId
+        && request.resource.data.keys().hasOnly(['id','user','bookId','mode','created','due','status','copyLockId'])
+        && request.resource.data.user == request.auth.uid
+        && request.resource.data.status == 'reserved'
+        && request.resource.data.mode in ['takeout','dine']
+        && (request.resource.data.mode == 'dine'
+          || get(/databases/$(database)/documents/members/$(request.auth.uid)).data.credit >= 70)
+        && exists(/databases/$(database)/documents/books/$(request.resource.data.bookId))
+        && existsAfter(/databases/$(database)/documents/copyLocks/$(request.resource.data.copyLockId))
+        && getAfter(/databases/$(database)/documents/copyLocks/$(request.resource.data.copyLockId)).data.bookId == request.resource.data.bookId
+        && getAfter(/databases/$(database)/documents/copyLocks/$(request.resource.data.copyLockId)).data.loanId == loanId
+        && getAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.lastLoanId == loanId
+        && getAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.activeLoanCount == get(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.activeLoanCount + 1
+        && getAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.availableNow == get(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.availableNow - 1;
+      allow update: if isModerator()
+        && resource.data.status == 'reserved'
+        && request.resource.data.status == 'returned'
+        && request.resource.data.returnType in ['damaged','late','on-time']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','returnType'])
+        && getAfter(/databases/$(database)/documents/books/$(resource.data.bookId)).data.lastLoanId == loanId
+        && getAfter(/databases/$(database)/documents/books/$(resource.data.bookId)).data.activeLoanCount == get(/databases/$(database)/documents/books/$(resource.data.bookId)).data.activeLoanCount - 1
+        && getAfter(/databases/$(database)/documents/books/$(resource.data.bookId)).data.availableNow == get(/databases/$(database)/documents/books/$(resource.data.bookId)).data.availableNow + 1
+        && !existsAfter(/databases/$(database)/documents/copyLocks/$(resource.data.copyLockId))
+        || ((owns(resource.data.user) && isStudent()) || isModerator())
+          && resource.data.status == 'reserved'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && getAfter(/databases/$(database)/documents/books/$(resource.data.bookId)).data.activeLoanCount == get(/databases/$(database)/documents/books/$(resource.data.bookId)).data.activeLoanCount - 1
+          && getAfter(/databases/$(database)/documents/books/$(resource.data.bookId)).data.availableNow == get(/databases/$(database)/documents/books/$(resource.data.bookId)).data.availableNow + 1
+          && !existsAfter(/databases/$(database)/documents/copyLocks/$(resource.data.copyLockId));
+      allow delete: if false;
+    }
+
+    match /copyLocks/{lockId} {
+      allow get: if signedIn();
+      allow list: if isModerator();
+      allow create: if isStudent()
+        && request.resource.data.id == lockId
+        && request.resource.data.bookId is string
+        && request.resource.data.loanId is string
+        && request.resource.data.keys().hasOnly(['id','bookId','copyNumber','loanId'])
+        && request.resource.data.copyNumber is int
+        && request.resource.data.copyNumber > 0
+        && existsAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId))
+        && request.resource.data.copyNumber <= getAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.copies
+        && lockId == request.resource.data.bookId + '_' + string(request.resource.data.copyNumber)
+        && existsAfter(/databases/$(database)/documents/loans/$(request.resource.data.loanId))
+        && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.loanId)).data.copyLockId == lockId
+        && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.loanId)).data.bookId == request.resource.data.bookId
+        && getAfter(/databases/$(database)/documents/loans/$(request.resource.data.loanId)).data.user == request.auth.uid;
+      allow delete: if (isStudent()
+          && getAfter(/databases/$(database)/documents/loans/$(resource.data.loanId)).data.user == request.auth.uid
+          && getAfter(/databases/$(database)/documents/loans/$(resource.data.loanId)).data.status == 'cancelled')
+        || (isModerator()
+          && getAfter(/databases/$(database)/documents/loans/$(resource.data.loanId)).data.status in ['cancelled','returned']);
+      allow update: if false;
+    }
+
+    match /bookings/{bookingId} {
+      allow get, list: if isModerator() || (signedIn() && resource.data.user == request.auth.uid);
+      allow create: if isStudent()
+        && request.resource.data.id == bookingId
+        && request.resource.data.keys().hasOnly(['id','user','studentKey','date','seat','status','lockIds','slot','start','end'])
+        && request.resource.data.user == request.auth.uid
+        && request.resource.data.studentKey == profile(request.auth.uid).seatLockKey
+        && request.resource.data.status == 'booked'
+        && existsAfter(/databases/$(database)/documents/seatLockManifests/$(bookingId))
+        && getAfter(/databases/$(database)/documents/seatLockManifests/$(bookingId)).data.bookingId == bookingId
+        && request.resource.data.date is string
+        && request.resource.data.seat.matches('^[A-F][1-4]$')
+        && request.resource.data.lockIds is list
+        && request.resource.data.lockIds.size() > 0
+        && request.resource.data.lockIds.size() <= 9
+        && (request.resource.data.keys().hasAny(['slot'])
+          ? request.resource.data.slot is int && request.resource.data.slot >= 0 && request.resource.data.slot <= 4
+          : request.resource.data.start is int && request.resource.data.end is int && request.resource.data.start >= 480 && request.resource.data.end <= 1140 && request.resource.data.start % 15 == 0 && request.resource.data.end % 15 == 0 && request.resource.data.end > request.resource.data.start && request.resource.data.end-request.resource.data.start >= 30 && request.resource.data.end-request.resource.data.start <= 240)
+        && request.resource.data.lockIds.size() == bookingLockCount(request.resource.data)
+        && seatLockListValid(request.resource.data);
+      allow update: if (isModerator()
+        && resource.data.status == 'booked'
+        && request.resource.data.status in ['attended','noshow','cancelled']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (request.resource.data.status == 'attended' || allBookingLocksReleased(resource.data)))
+        || (((owns(resource.data.user) && isStudent()) || isModerator())
+          && resource.data.status == 'booked'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && allBookingLocksReleased(resource.data));
+      allow delete: if false;
+    }
+
+    match /seatLocks/{lockId} {
+      allow get, list: if signedIn();
+      allow create: if isStudent()
+        && request.resource.data.id == lockId
+        && request.resource.data.keys().hasOnly(['id','date','bucket','seats0','seats1','students0','students1','lastMutation'])
+        && request.resource.data.date is string
+        && request.resource.data.bucket is int
+        && request.resource.data.bucket % 30 == 0
+        && newLockValid(lockId);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats0','seats1','students0','students1','lastMutation'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.bucket == resource.data.bucket
+        && lockMutationValid(lockId);
+      allow delete: if false;
+    }
+
+    match /seatLockManifests/{manifestId} {
+      allow get, list: if false;
+      allow create: if signedIn()
+        && existsAfter(/databases/$(database)/documents/bookings/$(manifestId))
+        && manifestCreateValid(manifestId);
+      allow update, delete: if false;
+    }
+
+    match /history/{historyId} {
+      allow get, list: if isModerator() || (signedIn() && resource.data.user == request.auth.uid);
+      allow create, update, delete: if isModerator();
+    }
+
+    match /migrationReceipts/{receiptId} {
+      allow read, write: if false;
+    }
+  }
+}
