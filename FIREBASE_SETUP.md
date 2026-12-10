@@ -2,7 +2,7 @@
 
 ## New Firebase project
 
-The website and owner tools target `v2libra-65072`. In Firebase Console, enable **Email/Password** authentication, create the **(default)** Firestore database in production mode, and add `localhost` for local testing and `zanyeyy.github.io` for GitHub Pages under **Authentication → Settings → Authorized domains**. New members register with an email address. Existing username-based aliases remain supported for sign-in within the project that owns those accounts.
+The website and owner tools target `v2libra-65072`. In Firebase Console, enable **Email/Password** authentication, create the **(default)** Firestore database in production mode, and add `localhost` for local testing and `zanyeyy.github.io` for GitHub Pages under **Authentication → Settings → Authorized domains**. Members register with a reachable email address and open the Firebase verification link before accessing the library. They then use normal email/password sign-in. Existing members with reachable but unverified email addresses can request a link on their next sign-in. Keep existing Firebase UIDs when moving username-only members to real email addresses. Moderator access remains role-based, including existing administrator accounts with internal aliases.
 
 Run these commands from the repository root on a computer with Node.js, Java for testing, and the Google Cloud CLI for Application Default Credentials:
 
@@ -19,7 +19,9 @@ Confirm the dry run targets `v2libra-65072` and reports 28 eligible books, zero 
 
 For GitHub Pages, select **Settings → Pages → Deploy from a branch**, choose **main** and **/(root)**, and save. The project uses relative paths and ships a `.nojekyll` file for static publishing. Open https://zanyeyy.github.io/v3Libra/ once the Pages deployment completes.
 
-Run a demo member through the required terms, registration and login codes, password reset, and tutorial. Confirm all 28 books display with working covers and genre filters. Reserve and cancel a book and a seat, review the credit page, and check moderator access with an account provisioned in the new project.
+Run a demo member through the required terms, registration and email verification, password reset, and tutorial. Confirm all 28 books display with working covers and genre filters. Reserve and cancel a book and a seat, review the credit page, and check moderator access with an account provisioned in the new project.
+
+Deploy the included Firestore rules together with the updated GitHub Pages frontend so both enforce verification for members. Firebase sends the verification emails directly. This setup uses no Cloud Functions or external email provider.
 
 ## Promote an existing student to moderator
 

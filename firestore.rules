@@ -1,12 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function authenticated() { return request.auth != null; }
+    function signedIn() { return authenticated() && (request.auth.token.get('email_verified', false) == true || isModerator()); }
+    function ownsAccount(uid) { return authenticated() && request.auth.uid == uid; }
     function profile(uid) {
       return get(/databases/$(database)/documents/profiles/$(uid)).data;
     }
     function isModerator() {
-      return signedIn() && profile(request.auth.uid).role == 'moderator';
+      return authenticated() && profile(request.auth.uid).role == 'moderator';
     }
     function isStudent() {
       return signedIn() && profile(request.auth.uid).role == 'student';
@@ -191,9 +193,9 @@ service cloud.firestore {
     }
 
     match /profiles/{uid} {
-      allow get: if signedIn() && (uid == request.auth.uid || isModerator());
+      allow get: if ownsAccount(uid) || isModerator();
       allow list: if false;
-      allow create: if owns(uid)
+      allow create: if ownsAccount(uid)
         && request.resource.data.keys().hasOnly(['uid','memberId','name','username','role','seatLockKey','email'])
         && request.resource.data.keys().hasAll(['uid','memberId','name','username','role','seatLockKey'])
         && request.resource.data.uid == uid
@@ -217,9 +219,9 @@ service cloud.firestore {
     }
 
     match /usernames/{username} {
-      allow get: if signedIn();
+      allow get: if authenticated();
       allow list: if false;
-      allow create: if owns(request.resource.data.uid)
+      allow create: if ownsAccount(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid is string
         && existsAfter(/databases/$(database)/documents/profiles/$(request.resource.data.uid))
@@ -230,7 +232,7 @@ service cloud.firestore {
 
     match /members/{memberId} {
       allow get, list: if isModerator() || owns(memberId);
-      allow create: if owns(memberId)
+      allow create: if ownsAccount(memberId)
         && request.resource.data.id == memberId
         && request.resource.data.name is string
         && request.resource.data.credit == 75

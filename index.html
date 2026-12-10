@@ -373,13 +373,11 @@ code{background:var(--bg);border-radius:6px;padding:2px 7px;font-size:12.5px;col
 @media (max-width:380px){:root{--s:26px;--sg:3px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-.auth-terms,.terms-check,.otp-stage p{font-size:13px;margin-bottom:10px}
+.auth-terms,.terms-check{font-size:13px;margin-bottom:10px}
 .auth-terms summary{cursor:pointer;font-weight:700}
 .auth-terms p{margin:6px 0}
 .terms-check{display:flex;align-items:flex-start;gap:8px}
 .terms-check input{flex:none;margin-top:3px;accent-color:var(--navy)}
-.otp-stage output{font-weight:700;letter-spacing:.12em}
-.otp-stage[hidden]{display:none}
 .tutorial{border:0;margin:auto;width:min(460px,calc(100% - 32px))}
 .tutorial::backdrop{background:rgba(10,13,40,.6)}
 .tutorial .btns{display:flex;flex-wrap:wrap}
@@ -394,7 +392,7 @@ code{background:var(--bg);border-radius:6px;padding:2px 7px;font-size:12.5px;col
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut, deleteUser, sendPasswordResetEmail
+  createUserWithEmailAndPassword, signOut, deleteUser, sendPasswordResetEmail, sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, query, where,
@@ -626,14 +624,20 @@ async function watchUserData(user, role){
 onAuthStateChanged(auth, async user => {
   if (user && provisioningAccount) return;
   stopDataListeners(); resetDatabase(); session = null;
-  if (!user) { render(); return; }
+  if (!user) { pendingVerification = null; render(); return; }
   try {
     const profileSnapshot = await getDoc(doc(db,'profiles',user.uid));
     if (!profileSnapshot.exists()) throw new Error('Your account has no library profile. Ask a moderator to provision it.');
     const profile = profileSnapshot.data();
     if (!['student','moderator'].includes(profile.role)) throw new Error('Your library role is invalid.');
-    session = {id:user.uid, role:profile.role, name:profile.name || user.displayName || 'Library member', seatLockKey:profile.seatLockKey};
-    await watchUserData(user, profile.role);
+    if (profile.role==='student'){
+      // Refresh both the SDK user and the token used by Firestore rules.
+      await user.reload();
+      if(auth.currentUser?.uid!==user.uid)return;
+      if(!user.emailVerified){ showVerification(user); return; }
+      await user.getIdToken(true);
+    }
+    await enterLibrary(user,profile);
   } catch (error) {
     console.error('Firebase account setup failed', error);
     toast(error.message || 'Could not load your library account.');
@@ -855,40 +859,14 @@ function modal(html, handler, cls=''){
 /* ================= login and registration ================= */
 let authMode = 'login';
 let authBusy = false;
-let otp = null;
+let pendingVerification = null;
+let verificationMessage = '';
 const validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 let authRole = 'student';
 const passwordEye = hidden => hidden
   ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.1 0 2.1-.2 3-.5"/></svg>'
   : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 
-function otpFields(id){
-  return `<div class="fld otp-stage" hidden>
-    <p>Academic demo only. Enter the code shown here. No OTP email is sent.</p>
-    <p>Demo code <output></output></p>
-    <label for="${id}">Six-digit code</label><input id="${id}" inputmode="numeric" maxlength="6" autocomplete="off">
-    <small class="field-error" role="alert"></small>
-  </div>`;
-}
-function verifyDemoCode(form, email){
-  const stage = form.querySelector('.otp-stage');
-  const input = stage.querySelector('input');
-  const error = stage.querySelector('[role="alert"]');
-  if (otp?.form !== form || otp.email !== email){
-    const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
-    otp = {form,email,code};
-    stage.hidden = false;
-    stage.querySelector('output').textContent = code;
-    input.value = '';
-    error.textContent = '';
-    input.focus();
-    return false;
-  }
-  if (input.value.trim() === otp.code) return true;
-  error.textContent = 'Enter the six-digit code shown above.';
-  input.focus();
-  return false;
-}
 async function submitAuth(e, action){
   e.preventDefault();
   if (authBusy) return;
@@ -913,7 +891,13 @@ async function resetPassword(){
 }
 function vLogin(){
 
-  const form = authMode === 'register' ? `
+  const form = pendingVerification ? `
+    <h2>Verify your email</h2>
+    <p class="sub">Open the Firebase verification link for ${esc(pendingVerification.email)}, then return here.</p>
+    <p class="sub" role="status" id="verification-message">${esc(verificationMessage)}</p>
+    <button class="btn gold" type="submit">I’ve verified my email</button>
+    <p class="authswitch"><button type="button" data-a="resend-verification">Resend verification email</button></p>
+    <p class="authswitch"><button type="button" data-a="leave-verification">Back to sign in</button></p>` : authMode === 'register' ? `
     <h2>Create account</h2><p class="sub">Register for a personal library account.</p>
     <div class="fld"><label for="rname">Full name</label><input id="rname" maxlength="60" autocomplete="name" required><small>Use your name without numbers.</small><small class="field-error" id="err-rname" role="alert"></small></div>
     <div class="fld"><label for="ruser">Username</label><input id="ruser" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" autocomplete="username" autocapitalize="none" spellcheck="false" required><small>3–20 letters or numbers; hyphens and underscores are allowed</small><small class="field-error" id="err-ruser" role="alert"></small></div>
@@ -927,7 +911,6 @@ function vLogin(){
     </details>
     <label class="terms-check"><input id="rterms" type="checkbox" required> I agree to the Terms and Conditions and acknowledge the privacy notice.</label>
     <small class="field-error" id="err-rterms" role="alert"></small>
-    ${otpFields('register-code')}
     <button class="btn gold" type="submit">Create account</button>
     <p class="authswitch">Already registered? <button type="button" data-a="authmode" data-mode="login">Sign in</button></p>` : authMode === "reset" ? `
     <h2>Forgot password?</h2><p class="sub">Enter your registered email. For an older username-only account, ask library staff for help.</p>
@@ -940,12 +923,11 @@ function vLogin(){
     <h2>${authRole==='moderator'?'Admin sign in':'Member sign in'}</h2><p class="sub">${authRole==='moderator'?'Sign in with an administrator account.':'Use your library member account to continue.'}</p>
     <div class="fld"><label for="lid">${authRole==='moderator'?'Admin username or email':'Email or legacy username'}</label><input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
     <div class="fld"><label for="lpw">Password</label><div class="passwrap"><input id="lpw" type="password" autocomplete="current-password" required><button class="pass-toggle" type="button" data-a="toggle-password" data-target="lpw" aria-label="Show password" aria-pressed="false" title="Show password">${passwordEye(false)}</button></div></div>
-    ${otpFields('login-code')}
     <p class="authswitch"><button type="button" data-a="authmode" data-mode="reset">Forgot password?</button></p>
     <div class="err" id="lerr" role="alert"></div>
     <button class="btn gold" type="submit">Log in</button>
     <p class="authswitch">${authRole==='student'?'New to the library? <button type="button" data-a="authmode" data-mode="register">Create a member account</button>':'Member account? <button type="button" data-a="authrole" data-role="student">Member sign in</button>'}</p>`;
-  const formId = authMode === 'register' ? 'rf' : authMode === 'reset' ? 'reset-form' : 'lf';
+  const formId = pendingVerification ? 'verification-form' : authMode === 'register' ? 'rf' : authMode === 'reset' ? 'reset-form' : 'lf';
   return `<div class="login">
   <section class="lbrand">
     <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg></span>LibraTech</div>
@@ -960,6 +942,50 @@ function vLogin(){
   </section>
   <section class="lform"><form class="lbox" id="${formId}" autocomplete="off" novalidate>${form}</form></section></div>`;
 }
+function showVerification(user){
+  pendingVerification=user;
+  verificationMessage=user.email?.endsWith('@libratech-b27e.firebaseapp.com')
+    ? 'This account uses an internal address. Ask library staff to link your email.'
+    : 'Check your inbox and spam folder, or request another link.';
+  render();
+}
+async function enterLibrary(user,profile){
+  pendingVerification=null;
+  session={id:user.uid,role:profile.role,name:profile.name || user.displayName || 'Library member',seatLockKey:profile.seatLockKey};
+  location.hash=profile.role==='student'?'#/books':'#/dashboard';
+  await watchUserData(user,profile.role);
+}
+function verificationStatus(text){
+  verificationMessage=text;
+  const element=$('#verification-message');
+  if(element)element.textContent=text;
+}
+async function resendVerification(){
+  const user=pendingVerification;
+  if(!user || user.email?.endsWith('@libratech-b27e.firebaseapp.com'))return;
+  try {
+    await sendEmailVerification(user);
+    verificationStatus('Verification email sent. Open the link, then return here.');
+  } catch(error){
+    verificationStatus(error.code==='auth/too-many-requests'
+      ? 'Too many requests. Wait before asking for another link.'
+      : 'Could not send the verification email. Try Resend verification email.');
+  }
+}
+async function checkVerification(){
+  const user=pendingVerification;
+  if(!user)return;
+  try {
+    await user.reload();
+    if(!user.emailVerified){ verificationStatus('Your email is still unverified. Open the link in your inbox first.'); return; }
+    await user.getIdToken(true);
+    const snapshot=await getDoc(doc(db,'profiles',user.uid));
+    if(!snapshot.exists())throw new Error('Missing profile');
+    await enterLibrary(user,snapshot.data());
+  } catch {
+    verificationStatus('Could not confirm verification. Try again shortly.');
+  }
+}
 function onLogin(e){
   void submitAuth(e, doLogin);
 }
@@ -970,7 +996,6 @@ async function doLogin(form){
   const email = u.includes('@') ? u : usernameEmail(u);
   if (!validEmail(email)){ err.textContent = 'Enter a valid email or legacy username.'; return; }
   err.textContent = '';
-  if (!verifyDemoCode(form,email)) return;
   let credential;
   provisioningAccount = true;
   try {
@@ -984,10 +1009,11 @@ async function doLogin(form){
       return;
     }
 
-    session = {id:credential.user.uid,role:profile.role,name:profile.name || 'Library member',seatLockKey:profile.seatLockKey};
-    otp = null;
-    location.hash = profile.role==='student' ? '#/books' : '#/dashboard';
-    await watchUserData(credential.user,profile.role);
+    if(profile.role==='student' && !credential.user.emailVerified){
+      showVerification(credential.user);
+      return;
+    }
+    await enterLibrary(credential.user,profile);
   } catch(error) {
     if (credential && auth.currentUser) await signOut(auth);
     ($('#lerr') || err).textContent = error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found'
@@ -1029,7 +1055,6 @@ async function doRegister(){
   if (password!==confirm){ setRegistrationError('rcpw','The passwords do not match.'); $('#rcpw').select(); return; }
 
   if (!$('#rterms').checked){ setRegistrationError('rterms','Accept the terms to create your account.'); $('#rterms').focus(); return; }
-  if (!verifyDemoCode(form,email)) return;
   let credential = null;
   provisioningAccount = true;
   try {
@@ -1045,10 +1070,9 @@ async function doRegister(){
       tx.set(profileRef,{uid:credential.user.uid,memberId:credential.user.uid,name,username,email,role:'student',seatLockKey});
       tx.set(memberRef,{id:credential.user.uid,name,credit:75});
     });
-    session={id:credential.user.uid,role:'student',name,seatLockKey}; authMode='login';
-    await watchUserData(credential.user,'student');
-    provisioningAccount = false;
-    location.hash='#/books'; render(); toast(`Welcome, ${name}. Your account is ready.`);
+    authMode='login';
+    showVerification(credential.user);
+    await resendVerification();
   } catch(error) {
     if (credential?.user) { try { await deleteUser(credential.user); } catch(cleanupError) { console.error('Could not remove unprovisioned Auth user',cleanupError); } }
     provisioningAccount = false;
@@ -1056,6 +1080,8 @@ async function doRegister(){
     else if (error.code === 'auth/email-already-in-use') setRegistrationError('remail','That email is already in use.');
     else if (error.code === 'auth/weak-password') setRegistrationError('rpw','Firebase requires a stronger password.');
     else { reportFirebaseError(error); }
+  } finally {
+    provisioningAccount = false;
   }
 }
 
@@ -1642,14 +1668,9 @@ function render(){
     if (route()) history.replaceState(null,'','#/');
     app.innerHTML = vLogin();
 
-    otp = null;
     if ($('#lf')) $('#lf').addEventListener('submit', onLogin);
     if ($('#reset-form')) $('#reset-form').addEventListener('submit', e => { void submitAuth(e, resetPassword); });
-    app.querySelector('form').addEventListener('input', e => {
-      if (!['lid','remail'].includes(e.target.id) || !otp) return;
-      otp = null;
-      app.querySelector('.otp-stage').hidden = true;
-    });
+    if ($('#verification-form')) $('#verification-form').addEventListener('submit', e => { void submitAuth(e, checkVerification); });
     if ($('#rf')) {
       $('#rf').addEventListener('submit', onRegister);
       $('#rf').addEventListener('input', e => { if (['rname','ruser','remail','rpw','rcpw','rterms'].includes(e.target.id)) setRegistrationError(e.target.id,''); });
@@ -1725,6 +1746,15 @@ document.addEventListener('click', e => {
     case 'toggle-password': { const pw=$('#'+(el.dataset.target||'lpw')); if (pw){ const show=pw.type==='password'; pw.type=show?'text':'password'; el.setAttribute('aria-label',show?'Hide password':'Show password'); el.setAttribute('title',show?'Hide password':'Show password'); el.setAttribute('aria-pressed',String(show)); el.innerHTML=passwordEye(show); pw.focus(); } break; }
     case 'nav': location.hash = '#/' + el.dataset.r; break;
     case 'tutorial': openTutorial(); break;
+    case 'resend-verification':
+    case 'leave-verification':
+      if(authBusy)break;
+      authBusy=true;
+      el.disabled=true;
+      void (el.dataset.a==='resend-verification'?resendVerification():signOut(auth))
+        .catch(()=>verificationStatus('Could not complete the request. Try again.'))
+        .finally(()=>{authBusy=false;el.disabled=false;});
+      break;
     case 'signout': confirmSignOut(); break;
     case 'bookfilter': if(el.dataset.kind==='availability')ui.availableOnly=!ui.availableOnly;else if(el.dataset.kind==='genre')ui.genreFilter=el.dataset.value||'';keep();break;
     case 'reserve': openReserve(id); break;

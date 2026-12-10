@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment
 } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp } from 'firebase/app';
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, sendPasswordResetEmail } from 'firebase/auth';
+import { applyActionCode, sendEmailVerification, connectAuthEmulator, createUserWithEmailAndPassword, getAuth, sendPasswordResetEmail } from 'firebase/auth';
 import {
   collection,
   connectFirestoreEmulator,
@@ -31,7 +31,7 @@ const profiles = {
 };
 
 let testEnv;
-const dbFor = uid => testEnv.authenticatedContext(uid, { email: `${uid}@libratech-b27e.firebaseapp.com` }).firestore();
+const dbFor = uid => testEnv.authenticatedContext(uid, { email_verified: true, email: `${uid}@libratech-b27e.firebaseapp.com` }).firestore();
 const adminDb = callback => testEnv.withSecurityRulesDisabled(async context => callback(context.firestore()));
 const TEST_COLLECTIONS = ['profiles','members','usernames','books','copyLocks','loans','bookings','seatLocks','seatLockManifests','history','genres'];
 
@@ -209,7 +209,21 @@ describe('Authentication profile and private-record rules', () => {
         tx.set(doc(db, 'members', uid), { id: uid, name: profile.name, credit: 75 });
       }));
       await assertSucceeds(getDoc(doc(db, 'profiles', uid)));
-      if (!legacy) await sendPasswordResetEmail(auth, email);
+      await assertFails(getDocs(collection(db,'books')));
+      if (!legacy) {
+        await sendEmailVerification(credential.user);
+        const response=await fetch('http://127.0.0.1:9099/emulator/v1/projects/'+PROJECT_ID+'/oobCodes');
+        assert.equal(response.status,200);
+        const {oobCodes}=await response.json();
+        const verification=oobCodes.find(code=>code.email===email && code.requestType==='VERIFY_EMAIL');
+        assert.ok(verification);
+        await applyActionCode(auth,verification.oobCode);
+        await credential.user.reload();
+        assert.equal(credential.user.emailVerified,true);
+        await credential.user.getIdToken(true);
+        await assertSucceeds(getDocs(collection(db,'books')));
+        await sendPasswordResetEmail(auth,email);
+      }
     } finally {
       await deleteApp(app);
     }
@@ -229,7 +243,8 @@ describe('Authentication profile and private-record rules', () => {
       tx.set(doc(db, 'members', uid), { id: uid, name: profile.name, credit: 75 });
     }));
     await assertSucceeds(getDoc(doc(db, 'profiles', uid)));
-    await assertSucceeds(getDoc(doc(db, 'members', uid)));
+    await assertFails(getDoc(doc(testEnv.authenticatedContext(uid,{email_verified:false}).firestore(),'members',uid)));
+    await assertSucceeds(getDoc(doc(dbFor(uid),'members',uid)));
   });
 
   it('rejects student role escalation and moderator self-registration', async () => {
@@ -260,6 +275,12 @@ describe('Authentication profile and private-record rules', () => {
       });
       tx.set(doc(ownerDb, 'members', ownerUid), { id: ownerUid, name: 'Not an owner', credit: 75 });
     }));
+  });
+
+  it('preserves library access for moderators with legacy internal addresses', async () => {
+    const db=testEnv.authenticatedContext('moderator',{email_verified:false}).firestore();
+    await assertSucceeds(getDocs(collection(db,'books')));
+    await assertSucceeds(getDocs(collection(db,'members')));
   });
 
   it('does not let an existing moderator assign moderator role to another profile', async () => {
